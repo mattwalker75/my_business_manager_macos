@@ -33,7 +33,7 @@ public final class AssistantTools {
                 description += " A long text comes \(AssistantTools.pageOfText) characters at a time: when the result has \"next_offset\", call again with that as \"offset\" for what follows."
             }
             return Definition(name: name, description: description, parameters: parameters, write: t["write"]?.bool ?? false, web: t["web"]?.bool ?? false)
-        } + [createDocument]
+        } + [createDocument, readCreatedDocument]
     }()
 
     /// The tools whose text is given a piece at a time, and how long a piece is. (Everything a tool returns is
@@ -126,6 +126,22 @@ public final class AssistantTools {
 
     let files: ResourceStore
     let off: Set<String>
+    /// The second of the Mac app's own tools: the assistant reads back a file it made itself, earlier in the
+    /// same chat, to answer about it or to make a changed one (Matt, December 27, 2026: "if I have an LLM
+    /// create a file and need to have it make tweaks, it needs to be able to read the file"). Only those
+    /// files: nothing else in the folder they are in. It writes nothing; a changed version is a NEW file.
+    static let readCreatedDocument = Definition(
+        name: "read_created_document",
+        description: "Read back a file that YOU made with `create_document` earlier in this conversation, so that you can answer a question about it or make a changed version of it. Only those files can be read this way: no other file in that folder. Give `file_name` as `create_document` reported it, or leave it out for the file made last. The result's `text_is` says what `text` holds: the Markdown or the rows the file was made from (when the file is still as you made it), or the words in the file as it is NOW (when the user changed it after you made it: then go by what it holds now). A long text comes \(AssistantTools.pageOfText) characters at a time: when the result has \"next_offset\", call again with that as \"offset\" for what follows, and read it ALL before changing it. TO CHANGE A FILE: read it, then call `create_document` with the same title and format and the WHOLE document including your changes (every part and every row you do not change stays as it was). The earlier file is never replaced; the new one gets the next number. Tell the user the new file's name.",
+        parameters: .object([
+            ("type", .string("object")),
+            ("properties", .object([
+                ("file_name", .object([("type", .string("string")), ("description", .string("The file's name as `create_document` reported it, for example \"Expenses 2026.xlsx\". Leave out for the file made last in this conversation."))])),
+                ("offset", .object([("type", .string("integer")), ("description", .string("Where to go on reading a long text: the number the last result gave under \"next_offset\". Leave out to start at the beginning."))])),
+            ])),
+            ("required", .array([])),
+        ]), write: false, web: false)
+
     let leadDays: Int
     let vault: Vault
     let web: WebReader?
@@ -136,6 +152,9 @@ public final class AssistantTools {
     /// without it the tool is not offered.
     public typealias DocumentMaker = (_ draft: MadeDocument.Draft) throws -> URL
     let makeDocument: DocumentMaker?
+    /// The files this chat made before this answer, oldest first; nil when reading them back is switched off
+    /// (the tool is then not offered). The ones made during this answer are added as they are made.
+    private var madeFiles: [MadeDocument.MadeFile]?
     public let definitions: [Definition]
     /// What the assistant suggested during this answer, for the person to approve.
     public private(set) var proposed: [ProposedAction] = []
@@ -157,7 +176,7 @@ public final class AssistantTools {
 
     /// `web` is nil when the internet is off. `service` is used by search by meaning (to turn the question into numbers).
     public init(files: ResourceStore, off: Set<String>, leadDays: Int = 30, vault: URL, web: WebReader? = nil, service: AIService? = nil, changes: Bool = true,
-                asked: String = "", makeDocument: DocumentMaker? = nil, documentText: ((URL) -> String?)? = nil) {
+                asked: String = "", makeDocument: DocumentMaker? = nil, madeFiles: [MadeDocument.MadeFile]? = nil, documentText: ((URL) -> String?)? = nil) {
         self.files = files
         self.off = off
         self.leadDays = leadDays
@@ -166,7 +185,9 @@ public final class AssistantTools {
         self.service = service
         self.documentText = documentText
         self.makeDocument = makeDocument
-        definitions = AssistantTools.offered(for: files.resource, off: off, internet: web != nil, changes: changes).filter { $0.name != "create_document" || makeDocument != nil }
+        self.madeFiles = madeFiles
+        definitions = AssistantTools.offered(for: files.resource, off: off, internet: web != nil, changes: changes)
+            .filter { ($0.name != "create_document" || makeDocument != nil) && ($0.name != "read_created_document" || madeFiles != nil) }
         remember(addressesIn: asked)
         // (the person names a site the short way: "what does irs.gov say about…")
         if web != nil {
@@ -236,7 +257,8 @@ public final class AssistantTools {
             let result = JSON.compact(try await value(name, args))
             // addresses seen in your own records and in what the internet tools returned may be read later
             // (not what the model itself wrote: a suggestion's words, a document's title and text)
-            if !name.hasPrefix("propose_"), name != "create_document" { remember(addressesIn: result.replacingOccurrences(of: "\\/", with: "/"), outside: AssistantTools.outsideText.contains(name)) }
+            // (nor a file it made and reads back: its own words again, or words the person put into the file)
+            if !name.hasPrefix("propose_"), name != "create_document", name != "read_created_document" { remember(addressesIn: result.replacingOccurrences(of: "\\/", with: "/"), outside: AssistantTools.outsideText.contains(name)) }
             return result
         } catch { return JSON.compact(.object([("error", .string("\(error)"))])) }
     }
@@ -621,6 +643,7 @@ public final class AssistantTools {
             let bytes = (try? FileManager.default.attributesOfItem(atPath: made.path)[.size] as? Int) ?? 0
             guard bytes > 0 else { throw FileProblem("The document was not written: no file is at \(made.path). Tell the user it failed.") }
             created.append(made)
+            madeFiles?.append(MadeDocument.MadeFile(url: made, draft: draft, bytes: bytes))
             var result: [(String, JSONValue)] = [("created", .bool(true)), ("verified_on_disk", .bool(true)), ("bytes", .int(bytes)), ("file_name", .string(made.lastPathComponent)), ("absolutePath", .string(made.path)), ("format", .string(format))]
             // (what went into a spreadsheet, so that the answer can say it and not guess: the headings are not counted)
             if draft.isSpreadsheet { result += [("rows_written", .int(draft.rows.count - 1)), ("columns", .int(draft.rows.first?.count ?? 0))] }
@@ -628,6 +651,39 @@ public final class AssistantTools {
             let place = MadeDocument.placeWords(made.deletingLastPathComponent())
             result.append(("folder", .string(made.deletingLastPathComponent().lastPathComponent)))
             result.append(("note", .string("The file is saved in the user's \(place), and the chat shows it with a Preview button. Tell the user its name and that it is in their \(place).")))
+            return .object(result)
+
+        case "read_created_document":
+            guard let madeFiles else { throw FileProblem("Reading back a file is switched off. It is switched on in Settings → AI assistant.") }
+            guard !madeFiles.isEmpty else { throw FileProblem("No file was made in this conversation yet, so there is nothing to read back. Only a file made with `create_document` in this conversation can be read this way.") }
+            func plain(_ name: String) -> String { name.precomposedStringWithCanonicalMapping.lowercased() }
+            let wanted = text(a, "file_name").map { ($0 as NSString).lastPathComponent }
+            // (the newest of that name: the same name can have been made in two folders, before and after another was chosen)
+            guard let file = wanted.map({ name in madeFiles.last { plain($0.url.lastPathComponent) == plain(name) } }) ?? madeFiles.last else {
+                let names = madeFiles.map { "\"\($0.url.lastPathComponent)\"" }.joined(separator: ", ")
+                throw FileProblem("\"\(wanted ?? "")\" is not a file made in this conversation. The ones that can be read back: \(names). No other file can be read this way.")
+            }
+            if let problem = MadeDocument.readBackProblem(file.url, dataFolder: files.data.root) { throw FileProblem(problem + " Tell the user.") }
+            let name = file.url.lastPathComponent
+            var result: [(String, JSONValue)] = [("file_name", .string(name)), ("folder", .string(file.url.deletingLastPathComponent().lastPathComponent)), ("format", .string(file.url.pathExtension.lowercased() == "txt" ? "text" : file.url.pathExtension.lowercased()))]
+            var whole = "", note = ""
+            if let draft = file.draft, MadeDocument.isAsMade(file) {
+                // exactly what it was made from: nothing is lost on the way back (a PDF's own words have no headings or tables any more)
+                whole = MadeDocument.source(of: draft)
+                result += [("title", .string(draft.title)), ("still_as_made", .bool(true)),
+                           ("text_is", .string(draft.isSpreadsheet ? "The rows the file was made from, one JSON list per line; the first line is the column headings. Send them again as `rows`." : "The Markdown the file was made from. Send it again as `content`."))]
+                note = "The file is as you made it. To change it, call `create_document` with this title and format and the WHOLE document including the change. The file that is there is not replaced: the new one gets the next number."
+            } else {
+                guard let words = FileWords.read(file.url, with: documentText) else { throw FileProblem("\"\(name)\" can't be read back: its words could not be read. Tell the user.") }
+                whole = words
+                if let draft = file.draft { result.append(("title", .string(draft.title))) }
+                result += [("still_as_made", .bool(false)), ("text_is", .string("The words in the file as it is NOW. It was changed after you made it (the user worked on it), or what it was made from is no longer known: go by these words."))]
+                note = "To change it, call `create_document` with the same title and format and the WHOLE document, built from these words and including the change. The file that is there is not replaced: the new one gets the next number."
+            }
+            let part = AssistantTools.piece(of: whole, from: number(a, "offset") ?? 0)
+            result.append(("text", .string(part.text)))
+            result += part.keys
+            result.append(("note", .string(note)))
             return .object(result)
 
         // the nine that stage a change: checked now, so that a card is never shown for something that can't be done

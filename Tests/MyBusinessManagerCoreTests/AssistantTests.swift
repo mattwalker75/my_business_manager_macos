@@ -260,8 +260,9 @@ final class AssistantToolsTests: XCTestCase {
     }
 
     func testTheToolListIsTheWebVersionsAndHasNothingForLogins() {
-        // the web version's 48, and the Mac app's own one that writes a document as a file
-        XCTAssertEqual(AssistantTools.all.count, 49)
+        // the web version's 48, and the Mac app's own two: one writes a document as a file, one reads such a file back
+        XCTAssertEqual(AssistantTools.all.count, 50)
+        XCTAssertEqual(AssistantTools.all.suffix(2).map(\.name), ["create_document", "read_created_document"])
         XCTAssertEqual(AssistantTools.all.filter(\.write).map(\.name).filter { !$0.hasPrefix("propose_") }, ["create_document"])
         XCTAssertEqual(AssistantTools.all.filter(\.write).count, 10)
         XCTAssertEqual(AssistantTools.all.filter(\.web).map(\.name).sorted(), ["web_fetch", "web_get_sitemap", "web_search"])

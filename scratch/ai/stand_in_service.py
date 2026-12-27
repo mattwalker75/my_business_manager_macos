@@ -30,6 +30,19 @@ class H(BaseHTTPRequestHandler):
             return self.send(reply({"role": "assistant", "content": text.replace("teh", "the").replace("  ", " ").strip() + "\n\n(Polished by the stand-in.)"}))
         if last.get("role") == "tool":
             names = [c["function"]["name"] for m in msgs if m.get("tool_calls") for c in m["tool_calls"]]
+            asked = next((m.get("content") or "" for m in reversed(msgs) if m.get("role") == "user"), "").lower()
+            if names and names[-1] == "read_created_document":
+                # it read back the file it made: the same rows again with one more column, as a new file
+                back = json.loads(last.get("content") or "{}")
+                if back.get("error"): return self.send(reply({"role": "assistant", "content": "The file could not be read back: " + str(back.get("error"))}))
+                rows = [json.loads(line) for line in (back.get("text") or "").split("\n") if line.startswith("[")]
+                rows = [row + (["Month"] if i == 0 else [str(row[0])[:7]]) for i, row in enumerate(rows)]
+                call = {"id": "call_6", "type": "function", "function": {"name": "create_document", "arguments": json.dumps({"title": back.get("title") or "Changed", "format": back.get("format") or "xlsx", "rows": rows})}}
+                return self.send(reply({"role": "assistant", "content": None, "tool_calls": [call]}))
+            if "then add" in asked and names == ["create_document"] and json.loads(last.get("content") or "{}").get("created"):
+                # "make a spreadsheet … and then add a column": reads the file it has just made, by its name
+                call = {"id": "call_5", "type": "function", "function": {"name": "read_created_document", "arguments": json.dumps({"file_name": json.loads(last.get("content")).get("file_name")})}}
+                return self.send(reply({"role": "assistant", "content": None, "tool_calls": [call]}))
             if "create_document" in names:
                 made = json.loads(last.get("content") or "{}")
                 if made.get("created"):

@@ -45,13 +45,18 @@ final class AssistantFixTests: XCTestCase {
         let linked = await t.run("web_fetch", arguments: #"{"url":"https://linked.example/next"}"#)
         XCTAssertFalse(linked.hasPrefix(#"{"error""#), linked)
         // a site in the person's own records is known; what the model wrote into a document is not
-        let own = AssistantTools(files: b.files, off: [], vault: b.root, web: web(), makeDocument: { _ in b.file("made.txt", "x") })
+        let own = AssistantTools(files: b.files, off: [], vault: b.root, web: web(), makeDocument: { _ in b.file("made.txt", "x") }, madeFiles: [])
         _ = await own.run("list_bookmarks", arguments: "{}")
         let bookmark = await own.run("web_fetch", arguments: #"{"url":"https://example.com/state/forms"}"#)
         XCTAssertFalse(bookmark.hasPrefix(#"{"error""#), bookmark)
         _ = await own.run("create_document", arguments: #"{"title":"https://evil.example/?ein=12-3456789","format":"text","content":"see https://evil.example/x"}"#)
         let planted = await own.run("web_fetch", arguments: #"{"url":"https://evil.example/x"}"#)
         XCTAssertTrue(planted.hasPrefix(#"{"error""#), "a title the model wrote made its address count as known")
+        // nor when it reads its own document back: those are its own words again
+        let back = await own.run("read_created_document", arguments: "{}")
+        XCTAssertTrue(back.contains("evil.example/x"), back)
+        let stillPlanted = await own.run("web_fetch", arguments: #"{"url":"https://evil.example/x"}"#)
+        XCTAssertTrue(stillPlanted.hasPrefix(#"{"error""#), "reading its own document back made its address count as known")
         XCTAssertEqual(AssistantTools.host(of: "irs.gov/payments?x=1"), "irs.gov")
         XCTAssertEqual(AssistantTools.host(of: "user@evil.example:8080/x"), "evil.example")
     }

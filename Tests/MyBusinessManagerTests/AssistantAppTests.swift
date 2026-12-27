@@ -487,6 +487,82 @@ final class AssistantAppTests: XCTestCase {
         XCTAssertNil(m.documentsPlace().problem)
     }
 
+    func testAFileMadeEarlierInTheChatIsReadBackAndChangedIntoANewOne() async throws {
+        let (m, window, resource) = try ready()
+        let out = AppModel.downloadsFolder, fm = FileManager.default
+        try? fm.removeItem(at: out)
+        defer { try? fm.removeItem(at: out) }
+        let chat = window.chat
+        answers = [calls("create_document", #"{"title":"Costs","format":"xlsx","rows":[["Payee","Amount"],["Office Depot",42.5]]}"#), says("**Costs.xlsx** is in your Downloads folder.")]
+        chat.send("Make a spreadsheet of my costs", model: m, resource: resource)
+        await wait(for: chat)
+        XCTAssertNil(chat.problem)
+        let first = try Data(contentsOf: out.appendingPathComponent("Costs.xlsx"))
+
+        // the next question of the same chat: it reads the file it made, then makes a new one with the change
+        answers = [calls("read_created_document", "{}"),
+                   calls("create_document", #"{"title":"Costs","format":"xlsx","rows":[["Payee","Amount","Month"],["Office Depot",42.5,"March"]]}"#),
+                   says("**Costs 2.xlsx** is in your Downloads folder, with a column for the month.")]
+        chat.send("Add a column for the month", model: m, resource: resource)
+        await wait(for: chat)
+        XCTAssertNil(chat.problem)
+        XCTAssertEqual(requests.count, 5)
+        XCTAssertTrue(requests[2]["tools"]?.array?.contains { $0["function"]?["name"]?.string == "read_created_document" } ?? false)
+        XCTAssertTrue(requests[2]["messages"]?.array?.first?["content"]?.string?.contains("- Reading back a file you made in this conversation: ON") ?? false)
+        let read = try JSON.parse(requests[3]["messages"]?.array?.last?["content"]?.string ?? "")
+        XCTAssertEqual(read["file_name"]?.string, "Costs.xlsx")
+        XCTAssertEqual(read["still_as_made"]?.bool, true)
+        XCTAssertEqual(read["text"]?.string, "[\"Payee\",\"Amount\"]\n[\"Office Depot\",42.5]", "the rows it was made from, although the model's own call is no longer in what is sent")
+        XCTAssertEqual(chat.turns.map(\.role), ["user", "assistant", "user", "assistant"], "a true claim gets no note from the app")
+        XCTAssertEqual(ChatBubble.documents(of: chat.turns[3]).map(\.lastPathComponent), ["Costs 2.xlsx"])
+        XCTAssertEqual(try Data(contentsOf: out.appendingPathComponent("Costs.xlsx")), first, "the earlier file is as it was")
+        XCTAssertTrue(FileWords.read(out.appendingPathComponent("Costs 2.xlsx"))?.contains("March") ?? false)
+        XCTAssertEqual(ChatState.sources(of: chat.turns[3], for: resource.type).map(\.label), ["A file it made"])
+        XCTAssertNil(ChatState.sources(of: chat.turns[3], for: resource.type).first?.page)
+
+        // a PDF comes back as the Markdown it was drawn from
+        let content = "# Year end\n\nIncome was **$3,200**.\n\n| Month | Income |\n|---|---|\n| March | $3,200 |"
+        answers = [calls("create_document", JSON.compact(.object([("title", .string("Year end")), ("format", .string("pdf")), ("content", .string(content))]))), says("**Year end.pdf** is in your Downloads folder."),
+                   calls("read_created_document", #"{"file_name":"Year end.pdf"}"#), says("It has one heading and a table of one month.")]
+        chat.send("Make a PDF of the year end", model: m, resource: resource)
+        await wait(for: chat)
+        chat.send("What did you put in it?", model: m, resource: resource)
+        await wait(for: chat)
+        let pdf = try JSON.parse(requests.last?["messages"]?.array?.last?["content"]?.string ?? "")
+        XCTAssertEqual(pdf["text"]?.string, content)
+        XCTAssertEqual(pdf["format"]?.string, "pdf")
+        // …and a PDF whose making is no longer known, by the words the app reads in it
+        let unknown = try XCTUnwrap(m.aiTools(for: resource, service: try m.aiService(), made: [MadeDocument.MadeFile(url: out.appendingPathComponent("Year end.pdf"))]))
+        let words = try JSON.parse(await unknown.run("read_created_document", arguments: "{}"))
+        XCTAssertEqual(words["still_as_made"]?.bool, false)
+        XCTAssertTrue(words["text"]?.string?.contains("Income was $3,200.") ?? false, words["text"]?.string ?? "")
+
+        // the chat's file keeps what each file was made from, so the chat can be opened again another day and go on
+        let kept = try XCTUnwrap(m.files(of: resource)).messages(ofConversation: 1)
+        let made = MadeDocument.madeFiles(in: kept.flatMap(\.tools))
+        XCTAssertEqual(made.map(\.url.lastPathComponent), ["Costs.xlsx", "Costs 2.xlsx", "Year end.pdf"])
+        XCTAssertEqual(made.compactMap(\.draft).count, 3)
+        // a chat with no file of its own reads none of them
+        let other = try XCTUnwrap(m.aiTools(for: resource, service: try m.aiService(), made: []))
+        let none = await other.run("read_created_document", arguments: #"{"file_name":"Costs.xlsx"}"#)
+        XCTAssertTrue(none.contains("No file was made in this conversation yet"), none)
+
+        // switched off in Settings: the tool is not offered, and the model is told so
+        var s = m.settings
+        s.ai.readsMadeFiles = false
+        XCTAssertTrue(m.saveSettings(s))
+        answers = [says("Reading back a file is switched off in Settings.")]
+        chat.send("Add one more column", model: m, resource: resource)
+        await wait(for: chat)
+        XCTAssertFalse(requests.last?["tools"]?.array?.contains { $0["function"]?["name"]?.string == "read_created_document" } ?? true)
+        XCTAssertTrue(requests.last?["tools"]?.array?.contains { $0["function"]?["name"]?.string == "create_document" } ?? false)
+        XCTAssertTrue(requests.last?["messages"]?.array?.first?["content"]?.string?.contains("- Reading back a file you made in this conversation: OFF") ?? false)
+        // (AI Assist, which has no chat, never has it)
+        s.ai.readsMadeFiles = true
+        XCTAssertTrue(m.saveSettings(s))
+        XCTAssertFalse(try XCTUnwrap(m.aiTools(for: resource, service: try m.aiService(), changes: false)).definitions.contains { $0.name == "read_created_document" })
+    }
+
     func testAFileAnAnswerNamesIsPreviewedOnlyWhereTheAssistantsFilesAre() throws {
         let vault = folder.appendingPathComponent("vault/Acme_LLC", isDirectory: true), made = folder.appendingPathComponent("made", isDirectory: true), old = folder.appendingPathComponent("Downloads", isDirectory: true)
         for f in [vault.appendingPathComponent("deep"), made.appendingPathComponent("deep"), old] { try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true) }

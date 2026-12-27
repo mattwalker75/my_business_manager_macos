@@ -37,6 +37,9 @@ public struct AISettings: Equatable {
     /// Where a file the assistant makes is put (a PDF, a text file, a spreadsheet): a full path, or "" for the
     /// Mac's Downloads folder.
     public var documentsPath = ""
+    /// Whether the assistant may read back a file it made earlier in the same chat (to answer about it, or to
+    /// make a changed one). Only its own files of that chat: never anything else in the folder.
+    public var readsMadeFiles = true
 
     public init() {}
 }
@@ -135,6 +138,7 @@ public struct AppSettings: Equatable {
         if let layout = json["ai"]?["chatLayout"]?.string { ai.beside = layout != "dialog" && layout != "window" }
         if let path = json["aiVault"]?["path"]?.string { ai.vaultPath = path.trimmingCharacters(in: .whitespaces) }
         if let path = json["aiDocuments"]?["path"]?.string { ai.documentsPath = path.trimmingCharacters(in: .whitespaces) }
+        if let on = json["aiDocuments"]?["readBack"]?.bool { ai.readsMadeFiles = on }
         if let on = json["aiWeb"]?["enabled"]?.bool { ai.internet = on }
     }
 
@@ -178,6 +182,7 @@ public struct AppSettings: Equatable {
         root["aiVault"] = .object(vault)
         var made = root["aiDocuments"]?.object ?? JSONObject()
         made["path"] = .string(ai.documentsPath)
+        made["readBack"] = .bool(ai.readsMadeFiles)
         root["aiDocuments"] = .object(made)
         var web = root["aiWeb"]?.object ?? JSONObject()
         web["enabled"] = .bool(ai.internet)

@@ -175,6 +175,10 @@ struct AICard: View {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.system(size: Z(12))).foregroundStyle(p.negative).fixedSize(horizontal: false, vertical: true)
             }
             Text("Choosing another folder moves nothing: files already made stay where they are, and their cards in the chat still open them.").font(.system(size: Z(12))).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
+            // (Matt, December 27, 2026: so that a file it made can be tweaked; only its own files of that chat)
+            Toggle(isOn: flag(\.ai.readsMadeFiles)) { Text("Let the assistant read back the files it made").fontWeight(.semibold) }.toggleStyle(.switch).padding(.top, 6)
+            Text("With this on you can ask for a change to a file the assistant made earlier in the same chat (\"add a column for the month\", \"make the second part shorter\"): it reads that file and makes a new one with the change, and the earlier one stays as it is. It can read only the files it made in that chat, nothing else in the folder. What it reads is sent to the AI service, like everything it looks up.")
+                .font(.system(size: Z(12))).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
 

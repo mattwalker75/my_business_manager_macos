@@ -30,13 +30,16 @@ extension AppModel {
     func vaultFolder(of resource: Resource) -> URL? { store?.vaultFolder(of: resource, settings) }
 
     /// The tools the assistant gets for a resource. `changes` false leaves out the ones that suggest a change.
-    func aiTools(for resource: Resource, service: AIService, changes: Bool = true, asked: String = "") -> AssistantTools? {
+    /// `made` is what the chat made before this question (nil where there is no chat): with the switch in
+    /// Settings on, the assistant may read those files back, and no others.
+    func aiTools(for resource: Resource, service: AIService, changes: Bool = true, asked: String = "", made: [MadeDocument.MadeFile]? = nil) -> AssistantTools? {
         guard let files = files(of: resource), let vault = vaultFolder(of: resource) else { return nil }
         let name = resource.name, place = documentsPlace()
         // (a page the person said the assistant may not look at is, to the assistant, a page that is turned off)
         return AssistantTools(files: files, off: offPages(for: resource).union(files.assistantHidden()), leadDays: settings.leadDays, vault: vault, web: settings.ai.internet ? WebReader() : nil,
                               service: service, changes: changes, asked: asked,
-                              makeDocument: { draft in try AppModel.makeDocument(draft, resourceName: name, in: place) }) { DocumentWords.read($0) }
+                              makeDocument: { draft in try AppModel.makeDocument(draft, resourceName: name, in: place) },
+                              madeFiles: settings.ai.readsMadeFiles ? made : nil) { DocumentWords.read($0) }
     }
 
     /// Where a document the assistant makes is put: the folder chosen in Settings › AI assistant, or else the
@@ -155,7 +158,7 @@ final class ChatState: ObservableObject {
             "get_current_balance": "Adding up the Ledger", "get_profit_and_loss": "Working out profit and loss", "get_budget": "Reading the budget", "get_budget_vs_actual": "Comparing the budget with what happened",
             "list_logos": "Looking at logos", "vault_list_tree": "Looking in the AI Vault", "vault_search": "Searching the AI Vault", "vault_read_file": "Reading a file in the AI Vault",
             "web_search": "Searching the internet", "web_fetch": "Reading a web page", "web_get_sitemap": "Reading a site's list of pages",
-            "create_document": "Writing the document",
+            "create_document": "Writing the document", "read_created_document": "Reading the file it made",
         ]
         return (words[tool] ?? (tool.hasPrefix("propose_") ? "Preparing a change for you to approve" : "Looking something up")) + "…"
     }
@@ -167,6 +170,7 @@ final class ChatState: ObservableObject {
         if tool.hasPrefix("web_") { return "Internet" }
         if tool == "search" || tool == "semantic_search" { return "Search" }
         if tool == "get_today" { return "Today's date" }
+        if tool == "read_created_document" { return "A file it made" }
         if tool == "get_upcoming_due_dates" { return "Due dates" }
         if tool == "get_profit_and_loss" { return "Reports" }
         if let page = AssistantTools.pageOf(tool) { return page.label(for: type) }
@@ -181,7 +185,7 @@ final class ChatState: ObservableObject {
         problem = nil
         let question = ChatTurn(role: "user", content: text)
         if text.lowercased() == "help" {
-            let help = ChatTurn(role: "assistant", content: AssistantWords.help(vault: model.vaultFolder(of: resource).map { Paths.short($0) } ?? "the AI Vault folder", documents: MadeDocument.placeWords(model.documentsFolder), for: resource))
+            let help = ChatTurn(role: "assistant", content: AssistantWords.help(vault: model.vaultFolder(of: resource).map { Paths.short($0) } ?? "the AI Vault folder", documents: MadeDocument.placeWords(model.documentsFolder), readsBack: model.settings.ai.readsMadeFiles, for: resource))
             local.insert(question.id); local.insert(help.id)
             turns += [question, help]
             return
@@ -189,9 +193,10 @@ final class ChatState: ObservableObject {
         turns.append(question)
         let service: AIService
         do { service = try model.aiService() } catch { problem = "\(error)"; return }
-        guard let files = model.files(of: resource), let vault = model.vaultFolder(of: resource), let tools = model.aiTools(for: resource, service: service, asked: turns.filter(\.isUser).map(\.content).joined(separator: "\n")) else { problem = "No data folder is open."; return }
+        guard let files = model.files(of: resource), let vault = model.vaultFolder(of: resource), let tools = model.aiTools(for: resource, service: service, asked: turns.filter(\.isUser).map(\.content).joined(separator: "\n"), made: MadeDocument.madeFiles(in: turns.flatMap(\.tools))) else { problem = "No data folder is open."; return }
         let system = AssistantWords.system(for: files, off: model.offPages(for: resource), hidden: files.assistantHidden(), internet: model.settings.ai.internet, vault: vault,
-                                           documents: tools.definitions.contains { $0.name == "create_document" }, documentsIn: MadeDocument.placeWords(model.documentsFolder))
+                                           documents: tools.definitions.contains { $0.name == "create_document" }, documentsIn: MadeDocument.placeWords(model.documentsFolder),
+                                           readsBack: tools.definitions.contains { $0.name == "read_created_document" })
         var history = Array(turns.filter { !local.contains($0.id) }.suffix(ChatState.mostHistory))
         // the question goes out with its forced source spelled out (vault:, web:, bookmark:); the chat shows it as typed
         if !history.isEmpty { history[history.count - 1].content = AssistantWords.forced(text) }

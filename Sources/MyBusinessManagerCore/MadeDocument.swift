@@ -76,6 +76,82 @@ public enum MadeDocument {
         return lines.joined(separator: "\n").trimmingCharacters(in: .newlines) + "\n"
     }
 
+    // MARK: reading back a file that was made
+
+    /// A file the assistant made earlier in a chat, as the chat's own record of it says.
+    public struct MadeFile {
+        public var url: URL
+        /// what it was made from (its Markdown, or its rows); nil when the record does not say
+        public var draft: Draft?
+        /// its size when it was made
+        public var bytes: Int?
+        public init(url: URL, draft: Draft? = nil, bytes: Int? = nil) { self.url = url; self.draft = draft; self.bytes = bytes }
+    }
+
+    /// The files a chat's tool records say were made, oldest first. Only `create_document` records that say
+    /// `"created": true` count: these are written by the app after it looked at the file on the disk, never
+    /// taken from an answer's words.
+    public static func madeFiles(in records: [ToolRecord]) -> [MadeFile] {
+        records.filter { $0.name == "create_document" }.compactMap { record in
+            guard let result = try? JSON.parse(record.result), result["created"]?.bool == true, let path = result["absolutePath"]?.string, path.hasPrefix("/") else { return nil }
+            let asked = (try? JSON.parse(record.arguments.isEmpty ? "{}" : record.arguments))?.object
+            return MadeFile(url: URL(fileURLWithPath: path), draft: asked.flatMap(draft(fromArguments:)), bytes: result["bytes"]?.int)
+        }
+    }
+
+    /// What a `create_document` call asked for, read again from its arguments; nil when they don't say enough.
+    static func draft(fromArguments a: JSONObject) -> Draft? {
+        guard let title = a["title"]?.string else { return nil }
+        guard let format = format(a["format"]?.string ?? (a["rows"]?.array?.isEmpty == false ? "xlsx" : "pdf")) else { return nil }
+        var draft = Draft(title: title, format: format, content: a["content"]?.string ?? "")
+        if draft.isSpreadsheet {
+            guard let rows = try? Spreadsheet.rows(a["rows"], orTableIn: draft.content) else { return nil }
+            draft.rows = rows
+        } else if draft.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return nil }
+        return draft
+    }
+
+    /// What a file was made from, as text the model can send again: a document's Markdown, or a spreadsheet's
+    /// rows, one JSON list per line (an amount shown in dollars as "$1240.50", which reads back as that).
+    static func source(of draft: Draft) -> String {
+        guard draft.isSpreadsheet else { return draft.content }
+        return draft.rows.map { row in
+            JSON.compact(.array(row.map { cell -> JSONValue in
+                switch cell {
+                case .empty: return .null
+                case .text(let words): return .string(words)
+                case .number(let n, let dollars):
+                    if dollars { return .string((n < 0 ? "-$" : "$") + String(format: "%.2f", abs(n))) }
+                    return n == n.rounded() && abs(n) < 1e15 ? .int(Int(n)) : .double(n)
+                }
+            }))
+        }.joined(separator: "\n")
+    }
+
+    /// Whether a file is still exactly as it was made: the same size, and not written to since. (A file the
+    /// person worked on in Excel, or typed into, is not: then what it holds NOW is what counts.)
+    static func isAsMade(_ file: MadeFile) -> Bool {
+        guard let bytes = file.bytes, let facts = try? FileManager.default.attributesOfItem(atPath: file.url.path), (facts[.size] as? Int) == bytes,
+              let made = facts[.creationDate] as? Date, let changed = facts[.modificationDate] as? Date else { return false }
+        return changed.timeIntervalSince(made) < 2
+    }
+
+    /// Why a file a chat's record names can't be read back, in words for the person; nil when it can. The
+    /// record is the app's own, but it is a file like any other: so a thing that is not a plain file of a kind
+    /// the assistant makes (a link put in its place), a private file, and anything inside the data folder is
+    /// refused whatever the record says.
+    static func readBackProblem(_ file: URL, dataFolder: URL?) -> String? {
+        let name = file.lastPathComponent, place = placeWords(file.deletingLastPathComponent())
+        guard let facts = try? FileManager.default.attributesOfItem(atPath: file.path) else {
+            return "\"\(name)\" is no longer in the \(place): it was moved, renamed or deleted, so it can't be read back."
+        }
+        guard (facts[.type] as? FileAttributeType) == .typeRegular, ["pdf", "txt", "xlsx", "csv"].contains(file.pathExtension.lowercased()), !ResourceStore.isPrivateName(name),
+              folderProblem(file.deletingLastPathComponent(), dataFolder: dataFolder, vault: nil) == nil else {
+            return "\"\(name)\" is not a file the assistant can read back."
+        }
+        return nil
+    }
+
     // MARK: where the files go
 
     /// The folder named in Settings for the files the assistant makes; nil when none is named (they then go

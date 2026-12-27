@@ -160,7 +160,7 @@ folder; CHANGELOG.md for what each phase added.
 the Ledger's bank window sign in to his real bank and take a statement it downloaded. Which build was not
 said. What follows is what CLAUDE itself never tried; a model on this Mac is still untried by anyone.)
 
-Never tried against a real AI service (only the stand-in on this Mac), so: a real model's use of the 49 tools
+Never tried against a real AI service (only the stand-in on this Mac), so: a real model's use of the 50 tools
 (whether it calls `create_document` when asked for a PDF, and how often the app's check has to step in),
 its answers' formatting, the real Keychain (saving, the Mac's "allow" question, Remove), a model on this Mac,
 the internet tools against real sites, DuckDuckGo's page as it is today, Build the Index with a real embeddings
@@ -662,6 +662,24 @@ NEW5, NEW7.
   the folder can be the person's home. `AppModel.downloadsFolder` is the default (scratch in a development
   run and a test). CLAUDE never pressed Choose… or Show in Finder in that block; Matt built it and tried
   the setting and the numbering the same day: "works great... including the file number incrementer".
+- **The assistant reads back only what it made itself, in the chat it is in** (Matt, December 27, 2026: "if
+  I have an LLM create a file and need to have it make tweaks, it needs to be able to read the file"; he
+  proposed read access to the whole folder behind a switch, was told that Downloads holds bank statements,
+  and chose "only files it made"). `read_created_document` (hand-written like `create_document`; 50 tools
+  now), offered when `AISettings.readsMadeFiles` is on (`aiDocuments.readBack`, on by default; the switch is
+  in `AICard.madeFiles`) and the chat hands its list over (`aiTools(…made:)`; AI Assist hands none). Rules:
+  the list is `MadeDocument.madeFiles(in:)`, read from the chat's own `create_document` records that say
+  `"created": true`, never from an answer's words, and the files made during the answer are added as they
+  are made; **never widen it to the folder** (a new chat reads nothing; another file in the folder is
+  refused by name); `MadeDocument.readBackProblem` refuses, whatever a record says, a file that is gone, a
+  link in its place, anything inside the data folder, a private name, and a kind the assistant does not
+  make; what comes back is what the file was MADE FROM (`source(of:)`: the Markdown, or the rows one JSON
+  list per line) while the file is still as made (`isAsMade`: the size the record gives and not written to
+  since), else its words as it is now (the person worked on it); it is paged like the other text tools; it
+  makes no web address known (`run` leaves it out, like `create_document`); a change is always a NEW file
+  through `create_document`, nothing is ever edited in place. The model's earlier tool calls are not sent
+  with a later question, only the chat's words: that is why the tool is needed at all, and why the chat's
+  record keeps a call's arguments whole. Not pressed: the switch. Never tried with a real model.
 - **A made file's name counts on from the highest number there** (Matt, same day: "always increment from the
   highest number", his example: file.txt and file 20.txt make file 21.txt): `MadeDocument.nextNumber`. Per
   kind of file; capitals don't count; only a number of up to three digits is a copy's number (a year at the

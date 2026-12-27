@@ -90,7 +90,7 @@ The assistant's settings are three more blocks in the same file, again in the we
   "chatLayout": "drawer"
 },
 "aiVault": { "path": "" },
-"aiDocuments": { "path": "" },
+"aiDocuments": { "path": "", "readBack": true },
 "aiWeb": { "enabled": false, "provider": "duckduckgo" }
 ```
 
@@ -99,6 +99,9 @@ The assistant's settings are three more blocks in the same file, again in the we
 - `aiDocuments.path` (the Mac app's own): the folder the files the assistant makes are put in, a full path,
   or empty for the Mac's Downloads folder. It can't be the data folder, the AI Vault, or a folder inside
   either; a folder that is not there is never made, and nothing is written elsewhere instead.
+- `aiDocuments.readBack`: whether the assistant may read back a file it made earlier in the same chat (on
+  unless switched off). Which files a chat made is read from the chat's own file: each `create_document`
+  call kept there with `"created": true` and the file's path.
 - **The AI key is not kept here.** It is in the Mac's Keychain (a generic password, service
   `My Business Manager`, account `AI key`). The web version's `provider.apiKey` is never written: a file that
   has one loses it the next time the app saves settings.

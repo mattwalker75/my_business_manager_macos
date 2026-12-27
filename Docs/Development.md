@@ -14,7 +14,7 @@ Sources/MyBusinessManagerCore/   the data folder, file formats, settings; no UI
   Notes.swift, Lists.swift, Documents.swift, Images.swift, Minutes.swift   one page's storage each
   Assistant.swift   what the assistant is told (instructions, navigation guide, help), a suggested change and
                     what applying it does, links to places in the app
-  AssistantTools.swift, AssistantToolsData.swift   the 49 tools: what each does; their generated descriptions
+  AssistantTools.swift, AssistantToolsData.swift   the 50 tools: what each does; their generated descriptions
                     (48 from the web version, and `create_document`, written by hand in AssistantTools.swift)
   MadeDocument.swift   a document the assistant makes as a file: its name, its plain-text form, saving it
   Spreadsheet.swift    a spreadsheet the assistant makes: what a cell is taken for, the .xlsx (a zip of six
@@ -168,7 +168,9 @@ MBM_HOME=/tmp/mbm MBM_DATA=/tmp/mbm/data MBM_SAMPLE=1 MBM_OPEN="Harbor Lane Stud
 
 The stand-in also answers "Make a PDF of my year end summary" (or "…as a text file") by calling
 `create_document`, a question with "spreadsheet" or "Excel" in it by asking for a workbook and one with
-"CSV" for a .csv file (six rows of made-up expenses), and a question with the word "pretend" by claiming a
+"CSV" for a .csv file (six rows of made-up expenses), a spreadsheet question that goes on "…and then add a
+column for the month" by reading the file it has just made back (`read_created_document`) and making a second
+one with that column, and a question with the word "pretend" by claiming a
 PDF it never made (to see the app's note under the answer). **A document made in a development run goes to `$MBM_HOME/Downloads`, and in a test to
 the test's own home folder: never to the real Downloads folder** (`AppModel.downloadsFolder`), unless the
 scratch settings.json names another folder (`aiDocuments.path`, `AppModel.documentsFolder`): point that only

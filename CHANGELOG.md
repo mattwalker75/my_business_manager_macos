@@ -9,6 +9,37 @@ had built and tried both additions himself: going to a file's folder from the pr
 "the spreadsheet functionality works great". He named no number; 1.3.0 was chosen because both are new
 things the app can do, not repairs. 451 tests in all.
 
+### The assistant can read back a file it made, to change it (December 27, 2026)
+
+Matt: "if I have an LLM create a file and need to have it make tweaks, it needs to be able to read the file
+so it knows what changes to make". He thought of a switch that lets it read the whole folder; asked which it
+should be, he chose the narrower one: only the files it made. Still 1.3.0. 469 tests in all.
+
+- **"Add a column for the month to that spreadsheet", "make the summary shorter", "give me that as a CSV
+  file":** the assistant reads the file it made earlier in the same chat and makes a **new** file with the
+  change. The earlier file is never touched; the new one gets the next number, so the highest number is the
+  latest version.
+- **Only its own files of the chat you are in.** Not another file in that folder (a bank statement in
+  Downloads stays unread), not a file another chat made. A chat opened again from Earlier chats can read its
+  own files again. Which files those are is taken from the chat's own record of what the app wrote, never
+  from what an answer says.
+- **It gets back exactly what the file was made from** (a document's headings, lists and tables; a
+  spreadsheet's rows with its amounts as amounts), so nothing is lost in a change. **If you worked on the
+  file yourself in the meantime** (added rows in Excel, typed into a text file), it reads the file as it is
+  now and goes by that.
+- **A switch in Settings › AI assistant**, under Files the assistant makes: **Let the assistant read back the
+  files it made**. On to begin with. With it off, the assistant is told so and says so when asked for a
+  change. What it reads is sent to the AI service, like everything it looks up.
+- **What is refused whatever the chat's record says:** a file that is gone (said, not guessed), a link put in
+  a file's place, anything inside the data folder, a file with the name of a logins or tax-number file, and
+  any kind of file the assistant does not make.
+- Under the answer, "Looked at: A file it made".
+- Tried on scratch data with the stand-in service: one question that makes a spreadsheet, reads it back and
+  makes a second one with a column more (both files looked into: the first as it was, the second with the
+  column), and the switch in Settings at the smallest window. Not pressed: the switch itself. Never tried
+  with a real AI model: whether one reads the file before changing it, and whether it sends the whole
+  document again and not only the changed part, is the thing to watch.
+
 ### The folder the assistant's files go to is chosen in Settings, and a taken name counts on from the highest number (December 27, 2026)
 
 Matt: "make that configurable in the settings so that we can change where the files get put", and, about
