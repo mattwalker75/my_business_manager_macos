@@ -1,5 +1,6 @@
 // Settings for the AI assistant. For every resource: whether it is on, the service that answers, the key (kept in
-// the Keychain, saved by its own button), whether it may use the internet, and where the AI Vault is. For the open
+// the Keychain, saved by its own button), whether it may use the internet, where the AI Vault is, and where the
+// files it makes are put. For the open
 // resource: the index for search by meaning.
 import SwiftUI
 import AppKit
@@ -90,6 +91,9 @@ struct AICard: View {
                 vault
 
                 Rectangle().fill(p.rule).frame(height: 1)
+                madeFiles
+
+                Rectangle().fill(p.rule).frame(height: 1)
                 Labeled("Model for search by meaning") { TextField(AISettings.defaultEmbeddingsModel, text: text(\.ai.embeddingsModel)).fieldBox().frame(width: Z(300)) }
                 Text("Used when you build the index for search by meaning (further down, under the resource's own settings). A model on this Mac needs one of its own, for example nomic-embed-text.")
                     .font(.system(size: Z(12))).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
@@ -121,12 +125,56 @@ struct AICard: View {
                         model.say("That is your data folder itself, so it can't be the AI Vault: the assistant must not read where your records and logins are kept. Choose any other folder.", isError: true)
                         return
                     }
+                    // (the assistant only reads the vault: the folder its own files go to can't end up inside it)
+                    if let made = MadeDocument.folder(named: draft.ai.documentsPath), MadeDocument.folderProblem(made, dataFolder: nil, vault: picked) != nil {
+                        model.say("The files the assistant makes are set to go into \"\(made.lastPathComponent)\", which is that folder or inside it. The assistant only reads the AI Vault and never writes there, so choose another folder for one of the two.", isError: true)
+                        return
+                    }
                     change { $0.ai.vaultPath = picked.path }
                 }
                 .buttonStyle(.app)
                 if !draft.ai.vaultPath.isEmpty { Button("Use the Data Folder's") { change { $0.ai.vaultPath = "" } }.buttonStyle(.app) }
             }
             Text("Choosing another folder moves nothing: the assistant simply reads there from then on.").font(.system(size: Z(12))).foregroundStyle(p.muted)
+        }
+    }
+
+    /// Where a file the assistant makes is put (Matt, December 27, 2026: "make that configurable in the settings
+    /// so that we can change where the files get put"): the Downloads folder until another is chosen.
+    private var madeFiles: some View {
+        let place = model.documentsPlace(draft)
+        // (what is wrong with it right now, when something is: a disk that is not plugged in, most likely)
+        let problem = place.problem
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Files the assistant makes").font(.system(size: Z(13), weight: .semibold))
+            Text("Where a PDF, a text file or a spreadsheet the assistant makes for you is put: your Downloads folder, until you choose another. A new file never replaces one that is there: when its name is taken it gets the number after the highest one there.")
+                .font(.system(size: Z(12))).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Text(Paths.short(place.folder)).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .background(p.field, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.fieldEdge))
+                Button("Show in Finder") {
+                    if FileManager.default.fileExists(atPath: place.folder.path) { NSWorkspace.shared.activateFileViewerSelecting([place.folder]) }
+                    else { model.say("That folder is not there right now: \(Paths.short(place.folder))", isError: true) }
+                }
+                .buttonStyle(.app)
+                Button("Choose…") {
+                    guard let picked = Paths.chooseFolder(startingAt: place.folder, message: "Choose the folder the files the assistant makes should go into.") else { return }
+                    if let closed = MadeDocument.folderProblem(picked, dataFolder: model.store?.root, vault: model.store?.vaultRoot(draft)) {
+                        model.say(closed, isError: true)
+                        return
+                    }
+                    change { $0.ai.documentsPath = picked.path }
+                }
+                .buttonStyle(.app)
+                if place.chosen { Button("Use Downloads") { change { $0.ai.documentsPath = "" } }.buttonStyle(.app) }
+            }
+            if let problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill").font(.system(size: Z(12))).foregroundStyle(p.negative).fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Choosing another folder moves nothing: files already made stay where they are, and their cards in the chat still open them.").font(.system(size: Z(12))).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
 

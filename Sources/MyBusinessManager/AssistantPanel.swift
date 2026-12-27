@@ -32,16 +32,28 @@ extension AppModel {
     /// The tools the assistant gets for a resource. `changes` false leaves out the ones that suggest a change.
     func aiTools(for resource: Resource, service: AIService, changes: Bool = true, asked: String = "") -> AssistantTools? {
         guard let files = files(of: resource), let vault = vaultFolder(of: resource) else { return nil }
-        let name = resource.name
+        let name = resource.name, place = documentsPlace()
         // (a page the person said the assistant may not look at is, to the assistant, a page that is turned off)
         return AssistantTools(files: files, off: offPages(for: resource).union(files.assistantHidden()), leadDays: settings.leadDays, vault: vault, web: settings.ai.internet ? WebReader() : nil,
                               service: service, changes: changes, asked: asked,
-                              makeDocument: { draft in try AppModel.makeDocument(draft, resourceName: name) }) { DocumentWords.read($0) }
+                              makeDocument: { draft in try AppModel.makeDocument(draft, resourceName: name, in: place) }) { DocumentWords.read($0) }
     }
 
-    /// Where a document the assistant makes is put: the person's Downloads folder. A development run and a test
-    /// keep theirs in their own scratch folder, never the real one.
-    nonisolated static var documentsFolder: URL {
+    /// Where a document the assistant makes is put: the folder chosen in Settings › AI assistant, or else the
+    /// Downloads folder. (The SAVED settings: a folder that is only being tried in Settings is not used yet.)
+    var documentsFolder: URL { MadeDocument.folder(named: settings.ai.documentsPath) ?? AppModel.downloadsFolder }
+
+    /// The same, with what says whether a file may be made there: looked at again each time one is made, since
+    /// a chosen folder can be on a disk that is not plugged in today.
+    func documentsPlace(_ tried: AppSettings? = nil) -> MadeDocument.Place {
+        let s = tried ?? settings
+        guard let chosen = MadeDocument.folder(named: s.ai.documentsPath) else { return MadeDocument.Place(folder: AppModel.downloadsFolder, chosen: false) }
+        return MadeDocument.Place(folder: chosen, chosen: true, dataFolder: store?.root, vault: store?.vaultRoot(s))
+    }
+
+    /// The person's Downloads folder: where those files go until another folder is chosen. A development run
+    /// and a test keep theirs in their own scratch folder, never the real one.
+    nonisolated static var downloadsFolder: URL {
         let custom = ProcessInfo.processInfo.environment[Home.environmentKey] ?? ""
         if !custom.isEmpty || Home.isTesting { return Home.folder.appendingPathComponent("Downloads", isDirectory: true) }
         return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads", isDirectory: true)
@@ -50,8 +62,10 @@ extension AppModel {
     /// Writes a document the assistant asked for (a PDF, a text file, an Excel workbook or a CSV file) under a
     /// new name, and says where it is. (The assistant works away from the window; the page-maker draws on the
     /// main thread.)
-    nonisolated static func makeDocument(_ draft: MadeDocument.Draft, resourceName: String) throws -> URL {
-        let folder = documentsFolder, title = draft.title, content = draft.content
+    nonisolated static func makeDocument(_ draft: MadeDocument.Draft, resourceName: String, in place: MadeDocument.Place) throws -> URL {
+        // (a chosen folder that is not there, or is closed to these files, is said; nothing goes elsewhere instead)
+        if let refusal = place.refusal { throw FileProblem(refusal) }
+        let folder = place.folder, title = draft.title, content = draft.content
         if draft.isSpreadsheet { return try MadeDocument.save(MadeDocument.spreadsheet(draft), title: title, ending: draft.ending, in: folder) }
         if draft.format == "text" { return try MadeDocument.save(Data(MadeDocument.plainText(content).utf8), title: title, ending: draft.ending, in: folder) }
         var pdf = Data()
@@ -167,7 +181,7 @@ final class ChatState: ObservableObject {
         problem = nil
         let question = ChatTurn(role: "user", content: text)
         if text.lowercased() == "help" {
-            let help = ChatTurn(role: "assistant", content: AssistantWords.help(vault: model.vaultFolder(of: resource).map { Paths.short($0) } ?? "the AI Vault folder", for: resource))
+            let help = ChatTurn(role: "assistant", content: AssistantWords.help(vault: model.vaultFolder(of: resource).map { Paths.short($0) } ?? "the AI Vault folder", documents: MadeDocument.placeWords(model.documentsFolder), for: resource))
             local.insert(question.id); local.insert(help.id)
             turns += [question, help]
             return
@@ -177,7 +191,7 @@ final class ChatState: ObservableObject {
         do { service = try model.aiService() } catch { problem = "\(error)"; return }
         guard let files = model.files(of: resource), let vault = model.vaultFolder(of: resource), let tools = model.aiTools(for: resource, service: service, asked: turns.filter(\.isUser).map(\.content).joined(separator: "\n")) else { problem = "No data folder is open."; return }
         let system = AssistantWords.system(for: files, off: model.offPages(for: resource), hidden: files.assistantHidden(), internet: model.settings.ai.internet, vault: vault,
-                                           documents: tools.definitions.contains { $0.name == "create_document" })
+                                           documents: tools.definitions.contains { $0.name == "create_document" }, documentsIn: MadeDocument.placeWords(model.documentsFolder))
         var history = Array(turns.filter { !local.contains($0.id) }.suffix(ChatState.mostHistory))
         // the question goes out with its forced source spelled out (vault:, web:, bookmark:); the chat shows it as typed
         if !history.isEmpty { history[history.count - 1].content = AssistantWords.forced(text) }
@@ -231,7 +245,7 @@ final class ChatState: ObservableObject {
         let made = tools.created.filter { url in !turns.contains { ChatBubble.documents(of: $0).contains(url) } }
         guard !made.isEmpty else { return }
         let records = made.map { ToolRecord(name: "create_document", arguments: "{}", result: JSON.compact(.object([("created", .bool(true)), ("absolutePath", .string($0.path)), ("file_name", .string($0.lastPathComponent))]))) }
-        let note = ChatTurn(role: "assistant", content: "\(why), but \(made.count == 1 ? "this document was" : "these documents were") already made and \(made.count == 1 ? "is" : "are") in your Downloads folder:", tools: records)
+        let note = ChatTurn(role: "assistant", content: "\(why), but \(made.count == 1 ? "this document was" : "these documents were") already made and \(made.count == 1 ? "is" : "are") in your \(MadeDocument.placeWords(made[0].deletingLastPathComponent())):", tools: records)
         local.insert(note.id)
         turns.append(note)
     }
@@ -447,7 +461,7 @@ struct AssistantPanel: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if chat.turns.isEmpty { welcome }
                     ForEach(chat.turns) { turn in
-                        ChatBubble(turn: turn, type: resource.type, folders: [model.vaultFolder(of: resource), AppModel.documentsFolder].compactMap { $0 }, go: { host.go($0, nil) }) { FilePreviews.show($0, palette: p) }.id(turn.id)
+                        ChatBubble(turn: turn, type: resource.type, folders: ChatBubble.unique([model.vaultFolder(of: resource), model.documentsFolder, AppModel.downloadsFolder].compactMap { $0 }), go: { host.go($0, nil) }) { FilePreviews.show($0, palette: p) }.id(turn.id)
                     }
                     if chat.busy {
                         HStack(spacing: 8) {
@@ -590,8 +604,7 @@ struct AssistantPanel: View {
             // a file of the AI Vault, or a document the assistant made, is looked at in the app's preview window
             // (the Mac's own drawing of it, which only shows and runs nothing, under a bar with Show in Finder);
             // any other file is only pointed at in the Finder
-            let known = [model.vaultFolder(of: resource), AppModel.documentsFolder].compactMap { $0?.resolvingSymlinksInPath().path }
-            let inside = known.contains { url.resolvingSymlinksInPath().path.hasPrefix($0 + "/") }
+            let inside = ChatBubble.mayPreview(url, vault: model.vaultFolder(of: resource), made: [model.documentsFolder, AppModel.downloadsFolder])
             if inside, FileWords.isReadable(url) || FileWords.isPicture(url) { FilePreviews.show(url, palette: p) } else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             return .handled
         }
@@ -643,7 +656,7 @@ struct ChatBubble: View {
                         Button { showingTools.toggle() } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: showingTools ? "chevron.down" : "chevron.right").font(.system(size: Z(9), weight: .bold))
-                                Text(read.isEmpty ? "Looked at: nothing; it prepared a change for you" : "Looked at:").font(.system(size: Z(11.5))).lineLimit(1)
+                                Text(read.isEmpty ? ChatBubble.nothingRead(turn.tools) : "Looked at:").font(.system(size: Z(11.5))).lineLimit(1)
                             }
                             .foregroundStyle(p.muted).contentShape(Rectangle())
                         }
@@ -700,6 +713,28 @@ struct ChatBubble: View {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.fieldEdge))
         .contentShape(Rectangle())
         .onTapGesture { if there { preview(url) } }
+    }
+
+    /// Whether a file an answer names may be looked at in the preview window: anything inside the resource's
+    /// AI Vault, and a file that lies DIRECTLY in a folder the assistant's files go to (the one chosen in
+    /// Settings, and Downloads, where they went before). Directly, because that folder can be any folder now,
+    /// also the person's home: a file made by the assistant is never deeper than the folder itself.
+    static func mayPreview(_ url: URL, vault: URL?, made: [URL]) -> Bool {
+        let path = url.resolvingSymlinksInPath().path
+        if let vault, path.hasPrefix(vault.resolvingSymlinksInPath().path + "/") { return true }
+        let parent = url.deletingLastPathComponent().resolvingSymlinksInPath().path
+        return made.contains { $0.resolvingSymlinksInPath().path == parent }
+    }
+
+    /// The line under an answer for which nothing was read: it prepared a change, or (when a file was asked
+    /// for and could not be made: the folder chosen for it is not there) it only tried to make a file.
+    static func nothingRead(_ tools: [ToolRecord]) -> String {
+        tools.contains { $0.name.hasPrefix("propose_") } ? "Looked at: nothing; it prepared a change for you" : "Looked at: nothing; it tried to make a file"
+    }
+
+    static func unique(_ folders: [URL]) -> [URL] {
+        var seen = Set<String>()
+        return folders.filter { seen.insert($0.standardizedFileURL.path).inserted }
     }
 
     static func unique(_ names: [String]) -> [String] {

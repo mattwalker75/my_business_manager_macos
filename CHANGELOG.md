@@ -9,6 +9,44 @@ had built and tried both additions himself: going to a file's folder from the pr
 "the spreadsheet functionality works great". He named no number; 1.3.0 was chosen because both are new
 things the app can do, not repairs. 451 tests in all.
 
+### The folder the assistant's files go to is chosen in Settings, and a taken name counts on from the highest number (December 27, 2026)
+
+Matt: "make that configurable in the settings so that we can change where the files get put", and, about
+names that are taken, "always increment from the highest number of the file with the same name". Added after
+the version had moved to 1.3.0; it stays 1.3.0. 461 tests in all.
+
+- **Settings › AI assistant has "Files the assistant makes"**: the folder a PDF, a text file or a spreadsheet
+  is put in, with **Choose…**, **Show in Finder** and, once another folder is chosen, **Use Downloads**. It
+  is the Downloads folder until another is chosen, and like the other settings it counts once **Save** is
+  pressed. Choosing another folder moves nothing: files already made stay where they are, and their cards in
+  the chat still open them.
+- **Two places can't be chosen:** the data folder and anything in it (only your records are kept there), and
+  the AI Vault and anything in it (the assistant only reads the vault). A folder that holds one of them, your
+  Documents folder for example, is fine: a file is put at the top of the chosen folder, never deeper.
+- **A chosen folder that is not there is never replaced by another.** When it is on a disk that is not
+  plugged in, or was moved, no file is made: the assistant says so and says where to put it right, and
+  Settings shows the same in red under the folder. Nothing goes to Downloads behind your back.
+- **The assistant is told which folder it is**, so its answer, its help and the card all name the right
+  place ("Saved in Reports").
+- **A name that is taken counts on from the highest number there.** With "file.txt" and "file 20.txt" in the
+  folder the next one is "file 21.txt", also when 2 to 19 are free, so the highest number is always the
+  newest. Before, the first free number was used, and a file deleted in the middle had its number given out
+  again. Each kind of file counts for itself ("Report.pdf" does not move "Report.txt" on), and nothing that is
+  there is ever replaced. A year at the end of a name is part of the name: "Expenses 2026.xlsx" is not the
+  2026th "Expenses". One thing can't be told apart: with a document named "Invoice 12" in the folder, a new
+  one named just "Invoice" becomes "Invoice 13".
+- **"No file was made" is no longer taken for a claim that one was.** The app's check of what an answer says
+  it did read those words as "a file was made" and added its note under an honest answer.
+- Under an answer that read nothing and could not make its file, the small line said "it prepared a change
+  for you"; it says "it tried to make a file".
+- A file an answer names by its path is previewed when it lies directly in a folder the assistant's files go
+  to (the chosen one, and Downloads), not anywhere beneath it: that folder can now be any folder.
+- Tried on scratch data with the stand-in service: the block in Settings (light; dark at the smallest window
+  with the red line for a folder that is gone), **Use Downloads** pressed, a spreadsheet twice and a PDF into
+  a chosen folder ("Expenses 2026.xlsx", then "Expenses 2026 2.xlsx"), and a folder taken away (the message
+  in the chat, nothing written anywhere). Not pressed: **Choose…** (the Mac's own folder window can't be
+  pressed in a test run) and **Show in Finder**. Never tried with a real AI model.
+
 ### The assistant makes spreadsheets: Excel and CSV (December 27, 2026)
 
 Matt: "enable the ability to generate spreadsheet files (thinking Excel format for this) and also lets add

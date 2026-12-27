@@ -32,7 +32,11 @@ class H(BaseHTTPRequestHandler):
             names = [c["function"]["name"] for m in msgs if m.get("tool_calls") for c in m["tool_calls"]]
             if "create_document" in names:
                 made = json.loads(last.get("content") or "{}")
-                if made.get("created"): return self.send(reply({"role": "assistant", "content": f"**{made.get('file_name')}** is in your Downloads folder. Use **Preview** below to look at it."}))
+                if made.get("created"):
+                    # (the folder the result names: Downloads, or the one chosen in Settings)
+                    folder = made.get("folder") or "Downloads"
+                    place = "Downloads folder" if folder == "Downloads" else f'folder "{folder}"'
+                    return self.send(reply({"role": "assistant", "content": f"**{made.get('file_name')}** is in your {place}. Use **Preview** below to look at it."}))
                 return self.send(reply({"role": "assistant", "content": "The document could not be made: " + str(made.get("error"))}))
             if "propose_add_transaction" in names:
                 return self.send(reply({"role": "assistant", "content": "I have staged that expense. It is waiting for your approval below."}))

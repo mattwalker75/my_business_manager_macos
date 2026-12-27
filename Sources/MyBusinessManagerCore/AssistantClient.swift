@@ -192,7 +192,11 @@ public enum Assistant {
             #"\b(?:saved|available|waiting|ready|is|it's|it is) (?:it )?(?:in|to) (?:your |the )?downloads\b"#,
             #"\bsuccessfully (?:created|generated|made|saved|staged|exported|added|recorded|updated)\b"#,
         ]
-        return patterns.contains { text.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil }
+        // ("No file was made", "no changes have been saved": saying that nothing happened is no claim. Only
+        // with one of these words after "no": "no doubt it was saved" still is one.)
+        let nothing = #"\bno (?:new |such )?(?:file|document|pdf|spreadsheet|workbook|report|export|change|record|transaction|note)s? (?:was|were|has been|have been)\b"#
+        let said = text.replacingOccurrences(of: nothing, with: "nothing was", options: [.regularExpression, .caseInsensitive])
+        return patterns.contains { said.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
     /// Whether the claim is about a FILE (a PDF, a document, a spreadsheet, Downloads): only a document really
@@ -259,7 +263,7 @@ public enum Assistant {
                 reply.proposed = tools?.proposed ?? []
                 if reply.text.isEmpty, reply.proposed.isEmpty, reply.created.isEmpty { throw AIProblem("The AI service gave an empty answer.") }
                 // (a document was made and nothing was said about it: the chat still shows its card)
-                if reply.text.isEmpty, let made = reply.created.last { reply.text = "**\(made.lastPathComponent)** is in your Downloads folder." }
+                if reply.text.isEmpty, let made = reply.created.last { reply.text = "**\(made.lastPathComponent)** is in your \(MadeDocument.placeWords(made.deletingLastPathComponent()))." }
                 return reply
             }
             // the model's own message goes back as it came, so that each result can be matched to its call

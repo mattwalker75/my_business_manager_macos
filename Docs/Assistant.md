@@ -16,7 +16,8 @@ In **Settings › AI assistant**:
 4. **Try It** sends one short question to check that it all works.
 
 Other choices there: whether the chat opens **beside the page** or **in its own window**, whether the assistant
-may **use the internet**, where its **AI Vault** folder is, and **Search by meaning** (an index that lets it
+may **use the internet**, where its **AI Vault** folder is, where the **files the assistant makes** are put,
+and **Search by meaning** (an index that lets it
 find things by what they mean, not only by the words).
 
 The **AI Vault** can be any folder on the Mac, and is usually one outside the data folder. Inside it every
@@ -47,7 +48,7 @@ assistant would then be reading each resource's own records, logins included.
 | Read your own files | Anything you put in the resource's **AI Vault** folder. Start a question with `vault:` to make it look there first. |
 | Use the internet | Only when that switch is on: a web search and reading public web pages. It opens only a site that came from you, your records, a search result or a page it already read; for a site it knows of by itself it searches first. |
 | Prepare a change | A note, a transaction, a contact, a bookmark, a list or list item, a reminder, marking an invoice paid. It shows a card; **nothing is saved until you click Apply**, and Apply asks once more. |
-| Make a document | A **PDF** or a **text file**; or a spreadsheet, as an **Excel workbook** (.xlsx) or a **CSV file**. Ask in your own words: "make a PDF of…", "make a spreadsheet of this year's expenses", "give me my contacts as a CSV file". It is saved in your **Downloads** folder under a new name (nothing is replaced). In a spreadsheet the first row is the headings (bold, and kept in view in Excel) and amounts are real numbers, so a column can be added up. A card in the chat has **Preview** and a button to show it in the Finder; the preview window has **Show in Finder** at its top too, and **Open with…** for the app your Mac uses for that kind of file. |
+| Make a document | A **PDF** or a **text file**; or a spreadsheet, as an **Excel workbook** (.xlsx) or a **CSV file**. Ask in your own words: "make a PDF of…", "make a spreadsheet of this year's expenses", "give me my contacts as a CSV file". It is saved in your **Downloads** folder, or in the folder you chose under **Files the assistant makes** in Settings › AI assistant (any folder but the data folder and the AI Vault; if that folder is not there, on a disk that is not plugged in for example, no file is made and the assistant says so). Nothing is ever replaced: when the name is taken, the new file gets the number after the highest one there ("Report.pdf" and "Report 20.pdf" make "Report 21.pdf"), so the highest number is the newest. In a spreadsheet the first row is the headings (bold, and kept in view in Excel) and amounts are real numbers, so a column can be added up. A card in the chat has **Preview** and a button to show it in the Finder; the preview window has **Show in Finder** at its top too, and **Open with…** for the app your Mac uses for that kind of file. |
 | Tidy your writing | **AI Polish** and **AI Assist** beside a note and the minutes box. Nothing changes until you accept it. |
 
 ## Keeping it in view

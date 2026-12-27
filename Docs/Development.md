@@ -170,7 +170,9 @@ The stand-in also answers "Make a PDF of my year end summary" (or "…as a text 
 `create_document`, a question with "spreadsheet" or "Excel" in it by asking for a workbook and one with
 "CSV" for a .csv file (six rows of made-up expenses), and a question with the word "pretend" by claiming a
 PDF it never made (to see the app's note under the answer). **A document made in a development run goes to `$MBM_HOME/Downloads`, and in a test to
-the test's own home folder: never to the real Downloads folder** (`AppModel.documentsFolder`).
+the test's own home folder: never to the real Downloads folder** (`AppModel.downloadsFolder`), unless the
+scratch settings.json names another folder (`aiDocuments.path`, `AppModel.documentsFolder`): point that only
+at a scratch folder.
 
 It calls one tool (profit and loss, or a suggested expense when the question says "expense") and gives a canned
 answer with a table, a numbered list and two links; everything sent to it is written to the second argument's

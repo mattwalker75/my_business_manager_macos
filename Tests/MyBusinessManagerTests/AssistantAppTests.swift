@@ -382,7 +382,7 @@ final class AssistantAppTests: XCTestCase {
 
     func testTheAssistantMakesAPDFAndATextFileAndTheChatShowsThem() async throws {
         let (m, window, resource) = try ready()
-        let out = AppModel.documentsFolder
+        let out = AppModel.downloadsFolder
         XCTAssertTrue(out.path.hasPrefix(Home.folder.path), "a test never writes into the real Downloads folder")
         XCTAssertNotEqual(out.path, FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path)
         try? FileManager.default.removeItem(at: out)
@@ -421,9 +421,97 @@ final class AssistantAppTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(m.files(of: resource)).documents().isEmpty)
     }
 
+    func testTheFilesTheAssistantMakesGoToTheFolderChosenInSettings() async throws {
+        let (m, window, resource) = try ready()
+        let fm = FileManager.default
+        let downloads = AppModel.downloadsFolder
+        try? fm.removeItem(at: downloads)
+        defer { try? fm.removeItem(at: downloads) }
+        // until a folder is chosen: Downloads (in a test, the test's own)
+        XCTAssertEqual(m.documentsFolder.path, downloads.path)
+        XCTAssertFalse(m.documentsPlace().chosen)
+        let chosen = folder.appendingPathComponent("Made by the assistant", isDirectory: true)
+        try fm.createDirectory(at: chosen, withIntermediateDirectories: true)
+        var s = m.settings
+        s.ai.documentsPath = chosen.path
+        // (a folder that is only being tried in Settings is not used yet)
+        XCTAssertTrue(m.documentsPlace(s).chosen)
+        XCTAssertEqual(m.documentsFolder.path, downloads.path)
+        XCTAssertTrue(m.saveSettings(s))
+        XCTAssertEqual(m.documentsFolder.path, chosen.path)
+
+        answers = [calls("create_document", #"{"title":"Plan","format":"text","content":"Words."}"#), says(#"**Plan.txt** is in your folder "Made by the assistant"."#)]
+        let chat = window.chat
+        chat.send("Write the plan up as a text file", model: m, resource: resource)
+        await wait(for: chat)
+        XCTAssertNil(chat.problem)
+        XCTAssertEqual(chat.turns.map(\.role), ["user", "assistant"], "a true claim gets no note from the app")
+        XCTAssertEqual(ChatBubble.documents(of: chat.turns[1]).map(\.path), [chosen.appendingPathComponent("Plan.txt").path])
+        XCTAssertFalse(fm.fileExists(atPath: downloads.path), "nothing went to Downloads")
+        // the model was told which folder, before and after
+        XCTAssertTrue(requests[0]["messages"]?.array?.first?["content"]?.string?.contains(#"it is saved in the user's folder "Made by the assistant")"#) ?? false)
+        XCTAssertTrue(requests[1]["messages"]?.array?.last?["content"]?.string?.contains(#""folder":"Made by the assistant""#) ?? false)
+        // and so is the person who types help
+        chat.send("help", model: m, resource: resource)
+        XCTAssertTrue(chat.turns.last?.content.contains(#"The file goes into your folder "Made by the assistant""#) ?? false)
+
+        // the folder goes away (a disk that is not plugged in): nothing is made, nothing goes elsewhere, and it is said
+        try fm.removeItem(at: chosen)
+        answers = [calls("create_document", #"{"title":"Plan","format":"text","content":"Words."}"#), says("I could not make the file: the folder chosen for it is not there right now.")]
+        chat.send("Once more", model: m, resource: resource)
+        await wait(for: chat)
+        let told = requests.last?["messages"]?.array?.last?["content"]?.string ?? ""
+        XCTAssertTrue(told.contains("The file could not be made.") && told.contains("is not there right now") && told.contains("Settings › AI assistant"), told)
+        XCTAssertTrue(ChatBubble.documents(of: chat.turns.last!).isEmpty)
+        XCTAssertFalse(fm.fileExists(atPath: chosen.path), "the folder is not made up from nothing")
+        XCTAssertFalse(fm.fileExists(atPath: downloads.path))
+        XCTAssertTrue(m.documentsPlace().problem?.contains("is not there right now") ?? false, "Settings says the same")
+
+        // a settings file changed by hand to name a resource's own folder, or the vault: refused as well
+        let records = try XCTUnwrap(m.store).folder(of: resource), before = try fm.contentsOfDirectory(atPath: records.path).sorted()
+        for closed in [records, try XCTUnwrap(m.vaultFolder(of: resource))] {
+            s.ai.documentsPath = closed.path
+            XCTAssertTrue(m.saveSettings(s))
+            answers = [calls("create_document", #"{"title":"Plan","format":"text","content":"Words."}"#), says("I could not make the file.")]
+            chat.send("And again", model: m, resource: resource)
+            await wait(for: chat)
+            XCTAssertTrue(requests.last?["messages"]?.array?.last?["content"]?.string?.contains("The file could not be made.") ?? false)
+            XCTAssertFalse(fm.fileExists(atPath: closed.appendingPathComponent("Plan.txt").path))
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: records.path).sorted(), before, "nothing was written among the records")
+
+        // back to Downloads
+        s.ai.documentsPath = ""
+        XCTAssertTrue(m.saveSettings(s))
+        XCTAssertEqual(m.documentsFolder.path, downloads.path)
+        XCTAssertNil(m.documentsPlace().problem)
+    }
+
+    func testAFileAnAnswerNamesIsPreviewedOnlyWhereTheAssistantsFilesAre() throws {
+        let vault = folder.appendingPathComponent("vault/Acme_LLC", isDirectory: true), made = folder.appendingPathComponent("made", isDirectory: true), old = folder.appendingPathComponent("Downloads", isDirectory: true)
+        for f in [vault.appendingPathComponent("deep"), made.appendingPathComponent("deep"), old] { try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true) }
+        func may(_ url: URL) -> Bool { ChatBubble.mayPreview(url, vault: vault, made: [made, old]) }
+        // anything inside the resource's vault
+        XCTAssertTrue(may(vault.appendingPathComponent("flyer.pdf")))
+        XCTAssertTrue(may(vault.appendingPathComponent("deep/minutes.txt")))
+        // a file directly in the chosen folder, or in Downloads, where files went before another was chosen
+        XCTAssertTrue(may(made.appendingPathComponent("Plan.txt")))
+        XCTAssertTrue(may(old.appendingPathComponent("Plan.txt")))
+        // but nothing deeper (the chosen folder may be any folder, also one that holds everything else), and nothing beside
+        XCTAssertFalse(may(made.appendingPathComponent("deep/other.txt")))
+        XCTAssertFalse(may(folder.appendingPathComponent("elsewhere.txt")))
+        XCTAssertFalse(may(folder.appendingPathComponent("vault/Other_Resource/secret.txt")))
+        XCTAssertFalse(ChatBubble.mayPreview(made.appendingPathComponent("Plan.txt"), vault: nil, made: []))
+        // the line under an answer that read nothing says what it did do
+        XCTAssertEqual(ChatBubble.nothingRead([ToolRecord(name: "propose_create_note", arguments: "{}", result: #"{"staged":true}"#)]), "Looked at: nothing; it prepared a change for you")
+        XCTAssertEqual(ChatBubble.nothingRead([ToolRecord(name: "create_document", arguments: "{}", result: #"{"error":"The file could not be made."}"#)]), "Looked at: nothing; it tried to make a file")
+        // the same folder named twice is one folder
+        XCTAssertEqual(ChatBubble.unique([made, old, URL(fileURLWithPath: made.path + "/")]).count, 2)
+    }
+
     func testTheAssistantMakesASpreadsheetAndTheChatShowsIt() async throws {
         let (m, window, resource) = try ready()
-        let out = AppModel.documentsFolder
+        let out = AppModel.downloadsFolder
         XCTAssertTrue(out.path.hasPrefix(Home.folder.path), "a test never writes into the real Downloads folder")
         try? FileManager.default.removeItem(at: out)
         defer { try? FileManager.default.removeItem(at: out) }
@@ -492,7 +580,7 @@ final class AssistantAppTests: XCTestCase {
         XCTAssertTrue(chat.turns[2].content.contains("that did not happen"))
         XCTAssertTrue(chat.isLocal(chat.turns[2]), "the note is shown only")
         XCTAssertTrue(ChatBubble.documents(of: chat.turns[1]).isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: AppModel.documentsFolder.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: AppModel.downloadsFolder.path))
         // the note is not kept with the chat and not sent with the next question
         XCTAssertEqual(try XCTUnwrap(m.files(of: resource)).messages(ofConversation: 1).count, 2)
         answers = [says("Sorry about that.")]

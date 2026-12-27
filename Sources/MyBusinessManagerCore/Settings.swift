@@ -34,6 +34,9 @@ public struct AISettings: Equatable {
     public var internet = false
     /// The AI Vault: a full path, or "" for the folder "AI_Vault" inside the data folder.
     public var vaultPath = ""
+    /// Where a file the assistant makes is put (a PDF, a text file, a spreadsheet): a full path, or "" for the
+    /// Mac's Downloads folder.
+    public var documentsPath = ""
 
     public init() {}
 }
@@ -131,6 +134,7 @@ public struct AppSettings: Equatable {
         // (the web version's "dialog", a box over the page, is the Mac app's own window)
         if let layout = json["ai"]?["chatLayout"]?.string { ai.beside = layout != "dialog" && layout != "window" }
         if let path = json["aiVault"]?["path"]?.string { ai.vaultPath = path.trimmingCharacters(in: .whitespaces) }
+        if let path = json["aiDocuments"]?["path"]?.string { ai.documentsPath = path.trimmingCharacters(in: .whitespaces) }
         if let on = json["aiWeb"]?["enabled"]?.bool { ai.internet = on }
     }
 
@@ -172,6 +176,9 @@ public struct AppSettings: Equatable {
         var vault = root["aiVault"]?.object ?? JSONObject()
         vault["path"] = .string(ai.vaultPath)
         root["aiVault"] = .object(vault)
+        var made = root["aiDocuments"]?.object ?? JSONObject()
+        made["path"] = .string(ai.documentsPath)
+        root["aiDocuments"] = .object(made)
         var web = root["aiWeb"]?.object ?? JSONObject()
         web["enabled"] = .bool(ai.internet)
         web["provider"] = .string("duckduckgo")

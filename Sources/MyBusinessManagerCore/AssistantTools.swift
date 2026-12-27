@@ -57,10 +57,11 @@ public final class AssistantTools {
     }
 
     /// The Mac app's own tool (the web version had none like it): the assistant writes a document as a file.
-    /// It never touches the resource's records: the file is a new one in the person's Downloads folder.
+    /// It never touches the resource's records: the file is a new one in the person's Downloads folder, or in
+    /// the folder they chose for these files in Settings.
     static let createDocument = Definition(
         name: "create_document",
-        description: "Create a FILE for the user: a written document (a PDF, or a plain text file) or a spreadsheet (an Excel workbook, or a CSV file). It is saved in their Downloads folder at once, under a new name (nothing is ever replaced), and the chat shows it with a button to preview it. Use this whenever the user asks you to make, write up, export, produce or give them a document, report, letter, summary, agenda, list, table, spreadsheet or export as a file. First gather the facts with your other tools. FOR A PDF OR A TEXT FILE pass the WHOLE document as `content`, written in Markdown: `# ` headings, paragraphs, `- ` bullets, `1. ` numbered lists, **bold**, *italic*, and simple tables (rows of | cell | cell |); do not put the title in `content` again unless as its first `# ` heading. FOR A SPREADSHEET (\"xlsx\" or \"csv\") pass `rows` instead: a list of rows, each row a list of cells, the FIRST row the column headings, every row the same length. Write amounts and counts as plain JSON numbers (1234.5, not \"$1,234.50\") so the user can add the column up; write dates as \"YYYY-MM-DD\"; one kind of thing per column; no totals row unless asked for. Choose \"xlsx\" when the user says Excel or spreadsheet and \"csv\" only when they say CSV. After it is made, tell the user its file name and that it is in Downloads.",
+        description: "Create a FILE for the user: a written document (a PDF, or a plain text file) or a spreadsheet (an Excel workbook, or a CSV file). It is saved on their Mac at once (in their Downloads folder, or another folder they chose: the result names it), under a new name (nothing is ever replaced), and the chat shows it with a button to preview it. Use this whenever the user asks you to make, write up, export, produce or give them a document, report, letter, summary, agenda, list, table, spreadsheet or export as a file. First gather the facts with your other tools. FOR A PDF OR A TEXT FILE pass the WHOLE document as `content`, written in Markdown: `# ` headings, paragraphs, `- ` bullets, `1. ` numbered lists, **bold**, *italic*, and simple tables (rows of | cell | cell |); do not put the title in `content` again unless as its first `# ` heading. FOR A SPREADSHEET (\"xlsx\" or \"csv\") pass `rows` instead: a list of rows, each row a list of cells, the FIRST row the column headings, every row the same length. Write amounts and counts as plain JSON numbers (1234.5, not \"$1,234.50\") so the user can add the column up; write dates as \"YYYY-MM-DD\"; one kind of thing per column; no totals row unless asked for. Choose \"xlsx\" when the user says Excel or spreadsheet and \"csv\" only when they say CSV. After it is made, tell the user its file name and the folder it is in (`folder` in the result).",
         parameters: .object([
             ("type", .string("object")),
             ("properties", .object([
@@ -131,7 +132,7 @@ public final class AssistantTools {
     let service: AIService?
     let documentText: ((URL) -> String?)?
     /// Makes a document file from what was asked for (a title, one of the four kinds, and its Markdown or its
-    /// rows), and says where it is. The app gives this (it draws the PDF and knows the Downloads folder);
+    /// rows), and says where it is. The app gives this (it draws the PDF and knows which folder the files go to);
     /// without it the tool is not offered.
     public typealias DocumentMaker = (_ draft: MadeDocument.Draft) throws -> URL
     let makeDocument: DocumentMaker?
@@ -623,7 +624,10 @@ public final class AssistantTools {
             var result: [(String, JSONValue)] = [("created", .bool(true)), ("verified_on_disk", .bool(true)), ("bytes", .int(bytes)), ("file_name", .string(made.lastPathComponent)), ("absolutePath", .string(made.path)), ("format", .string(format))]
             // (what went into a spreadsheet, so that the answer can say it and not guess: the headings are not counted)
             if draft.isSpreadsheet { result += [("rows_written", .int(draft.rows.count - 1)), ("columns", .int(draft.rows.first?.count ?? 0))] }
-            result.append(("note", .string("The file is saved in the user's Downloads folder, and the chat shows it with a Preview button. Tell the user its name and that it is in Downloads.")))
+            // (where it went, by the folder's name: Downloads, or the folder chosen in Settings)
+            let place = MadeDocument.placeWords(made.deletingLastPathComponent())
+            result.append(("folder", .string(made.deletingLastPathComponent().lastPathComponent)))
+            result.append(("note", .string("The file is saved in the user's \(place), and the chat shows it with a Preview button. Tell the user its name and that it is in their \(place).")))
             return .object(result)
 
         // the nine that stage a change: checked now, so that a card is never shown for something that can't be done

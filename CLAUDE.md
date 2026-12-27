@@ -618,11 +618,11 @@ NEW5, NEW7.
 - **The assistant can make a document as a file, and nothing else is written by it** (Matt, December 26,
   2026: a PDF or a text file, "in the Downloads folder for now", with a click to preview it; December 27:
   also a spreadsheet, as an Excel workbook or a CSV file). `create_document`
-  is the only tool that writes, and only a NEW file in Downloads (`MadeDocument.save`: never over a file that
-  is there; the name keeps its spaces, unlike the data folder's files); it never touches a resource's records.
+  is the only tool that writes, and only a NEW file in Downloads or the folder chosen for these files in
+  Settings (`MadeDocument.save`: never over a file that is there; the name keeps its spaces, unlike the data folder's files); it never touches a resource's records.
   The PDF is drawn by the app (`DocumentPDF`, the same running-text page-maker as the minutes; tables are tab
   stops). A development run writes to `$MBM_HOME/Downloads` and a test to its own home (`AppModel
-  .documentsFolder`): never the real Downloads. The chat's card comes from the tool's own record
+  .downloadsFolder`, or the folder chosen in Settings: see below): never the real Downloads. The chat's card comes from the tool's own record
   (`ChatBubble.documents`), never from the answer's words. If Matt later wants them kept in the resource
   (he said "for now"), that is the Documents page's `addDocument`, staged like any other change.
 - **What the assistant says it did is held against what it did** (Matt, same day: "tell the AI to verify its
@@ -648,6 +648,27 @@ NEW5, NEW7.
   Microsoft Excel once, by hand, from a stand-in run. Matt built and tried it the same day: "The
   spreadsheet functionality works great" (which model, and whether a CSV file was among what he made,
   was not said). CLAUDE itself has only seen the stand-in's rows.
+- **Where the assistant's files go is a setting** (Matt, December 27, 2026: "make that configurable in the
+  settings"): `AISettings.documentsPath` (`aiDocuments.path` in settings.json; "" is Downloads),
+  `AppModel.documentsFolder` / `documentsPlace()`, the block "Files the assistant makes" in `AICard`. Rules:
+  the folder can't be the data folder, the AI Vault, or inside either (`MadeDocument.folderProblem`: the
+  assistant never writes among the records and only ever reads the vault; a folder that HOLDS them is fine,
+  a file goes to the top of the chosen folder); **a chosen folder that is not there is never made and never
+  swapped for Downloads** (`MadeDocument.Place.problem` / `refusal`, asked again each time a file is made;
+  only the default Downloads folder is made when missing); the words to the model and to the person name
+  the folder through `MadeDocument.placeWords` (the tool's result has `folder`; `AssistantWords.system(…
+  documentsIn:)`, `help(…documents:)`): a new sentence that says where a file is must not say "Downloads".
+  A file an answer names is previewed only when it lies DIRECTLY in such a folder (`ChatBubble.mayPreview`):
+  the folder can be the person's home. `AppModel.downloadsFolder` is the default (scratch in a development
+  run and a test). Not pressed: Choose… and Show in Finder in that block.
+- **A made file's name counts on from the highest number there** (Matt, same day: "always increment from the
+  highest number", his example: file.txt and file 20.txt make file 21.txt): `MadeDocument.nextNumber`. Per
+  kind of file; capitals don't count; only a number of up to three digits is a copy's number (a year at the
+  end of a title is part of the name). "Invoice 12" there makes a new "Invoice" into "Invoice 13": he was
+  told, it is the price of counting from the highest. Never go back to "the first free number".
+- **A refusal the model will pass on is worded so that `claimsAction` does not take it for a claim**
+  ("The file could not be made", not "No file was made"); the check also lets "no file was made" and its
+  like pass now. A new refusal: run its words through `claimsAction` in a test.
 - **Charts inside a workbook were talked over and set aside** (Matt, December 27, 2026: "cool to do in
   theory… may cause more frustration then it is worth", "we can table it"). Why: a chart the app writes
   would be the file's least dependable part (Excel is fussy about it, Google Sheets and Numbers convert

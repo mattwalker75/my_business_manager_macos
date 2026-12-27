@@ -76,21 +76,117 @@ public enum MadeDocument {
         return lines.joined(separator: "\n").trimmingCharacters(in: .newlines) + "\n"
     }
 
-    /// Writes the document into `folder` under a name made from its title; if that name is taken, a number is
-    /// added (`Report 2.pdf`), so nothing that is there is ever replaced. The name keeps its spaces: this is a
-    /// file for the person's own Downloads folder, not one of the data folder's (those get underscores).
+    // MARK: where the files go
+
+    /// The folder named in Settings for the files the assistant makes; nil when none is named (they then go
+    /// to the Downloads folder).
+    public static func folder(named path: String) -> URL? {
+        let typed = path.trimmingCharacters(in: .whitespaces)
+        return typed.isEmpty ? nil : URL(fileURLWithPath: (typed as NSString).expandingTildeInPath, isDirectory: true)
+    }
+
+    /// "Downloads folder", or "folder "Reports"": how a sentence names the place ("it is in your …").
+    public static func placeWords(_ folder: URL) -> String {
+        let name = folder.lastPathComponent
+        return name == "Downloads" ? "Downloads folder" : "folder \"\(name)\""
+    }
+
+    /// Why a folder can't be where the assistant's files go, in words for the person; nil when it can.
+    /// Two places are closed: the data folder and everything in it (only the person's records are kept there,
+    /// and the assistant never writes among them), and the AI Vault and everything in it (the assistant only
+    /// ever reads the vault). A folder that HOLDS one of them is fine: a file is written at the top of the
+    /// chosen folder, never deeper.
+    public static func folderProblem(_ folder: URL, dataFolder: URL?, vault: URL?) -> String? {
+        func real(_ url: URL) -> String { url.resolvingSymlinksInPath().standardizedFileURL.path }
+        func isIn(_ outer: URL?) -> Bool {
+            guard let outer else { return false }
+            let mine = real(folder), theirs = real(outer)
+            return mine == theirs || mine.hasPrefix(theirs.hasSuffix("/") ? theirs : theirs + "/")
+        }
+        let name = folder.lastPathComponent
+        if isIn(dataFolder) { return "\"\(name)\" is your data folder, or a folder inside it. Only your records are kept there, so the files the assistant makes can't go there. Another folder has to be chosen for them, in Settings › AI assistant." }
+        if isIn(vault) { return "\"\(name)\" is the AI Vault, or a folder inside it. The assistant only reads the vault and never writes there, so the files it makes can't go there. Another folder has to be chosen for them, in Settings › AI assistant." }
+        return nil
+    }
+
+    /// Where a file is about to be made, with what is needed to say whether it may be.
+    public struct Place {
+        public var folder: URL
+        /// true: the person chose it in Settings. false: the Downloads folder (made when it is missing).
+        public var chosen: Bool
+        public var dataFolder: URL?
+        public var vault: URL?
+        public init(folder: URL, chosen: Bool, dataFolder: URL? = nil, vault: URL? = nil) {
+            self.folder = folder; self.chosen = chosen; self.dataFolder = dataFolder; self.vault = vault
+        }
+
+        /// What is wrong with the place right now, in words for the person; nil when a file can be made there.
+        /// A folder the person chose is never made up from nothing and never swapped for another: when it is
+        /// not there (a disk that is not plugged in, a folder that was moved) that is said.
+        public var problem: String? {
+            guard chosen else { return nil }
+            if let closed = MadeDocument.folderProblem(folder, dataFolder: dataFolder, vault: vault) { return closed }
+            var isFolder: ObjCBool = false
+            let name = folder.lastPathComponent
+            guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue else {
+                return "The folder chosen for the files the assistant makes, \"\(name)\", is not there right now. If it is on a disk that is not plugged in, plug it in; or choose another folder in Settings › AI assistant."
+            }
+            guard FileManager.default.isWritableFile(atPath: folder.path) else {
+                return "The folder chosen for the files the assistant makes, \"\(name)\", can't be written to. Choose another folder in Settings › AI assistant."
+            }
+            return nil
+        }
+
+        /// The same, said when a file was asked for: it was not made, and nothing went to another folder.
+        /// (Worded so that passing it on is not taken for a claim that something was done: `claimsAction`.)
+        public var refusal: String? { problem.map { "The file could not be made. \($0) Then ask again." } }
+    }
+
+    /// Writes the document into `folder` under a name made from its title. When files of that name are there
+    /// already, the new one gets the number after the HIGHEST one there (Matt, December 27, 2026: "always
+    /// increment from the highest number", so that the highest number is the newest: with `file.txt` and
+    /// `file 20.txt` there, the next is `file 21.txt`, also when 2 to 19 are free). Nothing that is there is
+    /// ever replaced. The name keeps its spaces: this is a file for the person's own folder, not one of the
+    /// data folder's (those get underscores).
     public static func save(_ data: Data, title: String, ending: String, in folder: URL) throws -> URL {
         do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) } catch {
             throw FileProblem("The folder \(folder.path) can't be used: \(error.localizedDescription)")
         }
         let first = fileName(title, ending: ending), stem = String(first.dropLast(ending.count + 1))
-        for n in 1..<10_000 {
+        var n = nextNumber(stem: stem, ending: ending, among: (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        for _ in 0..<10_000 {
             let url = folder.appendingPathComponent(n == 1 ? first : "\(stem) \(n).\(ending)")
+            n += 1
             if FileManager.default.fileExists(atPath: url.path) { continue }
             // (`withoutOverwriting` holds even if a file of that name appeared a moment ago)
-            do { try data.write(to: url, options: .withoutOverwriting) } catch { throw FileProblem("The document could not be saved in \(folder.lastPathComponent): \(error.localizedDescription)") }
+            do { try data.write(to: url, options: .withoutOverwriting) } catch {
+                if FileManager.default.fileExists(atPath: url.path) { continue }
+                throw FileProblem("The document could not be saved in \(folder.lastPathComponent): \(error.localizedDescription)")
+            }
             return url
         }
         throw FileProblem("Could not find a free name for \"\(first)\" in \(folder.lastPathComponent).")
+    }
+
+    /// The number a new file named `stem` gets among the names in its folder: 1 (the bare name) when none of
+    /// that name and kind is there, else one more than the highest there. `Report.pdf` is number 1 and
+    /// `Report 7.pdf` number 7; capitals don't count (the Mac's disks don't tell them apart). Only a number of
+    /// up to three digits is a copy's number: `Expenses 2026.xlsx` is a file named for its year, not the
+    /// 2026th "Expenses". (A short number at the end of a title can't be told from a copy's: with a document
+    /// that was named "Invoice 12" there, a new "Invoice" becomes `Invoice 13.pdf`. Nothing is replaced by
+    /// that; it is the price of counting from the highest.)
+    static func nextNumber(stem: String, ending: String, among names: [String]) -> Int {
+        func plain(_ text: String) -> String { text.precomposedStringWithCanonicalMapping.lowercased() }
+        let name = plain(stem), tail = "." + plain(ending)
+        var highest = 0
+        for other in names.map(plain) where other.hasSuffix(tail) {
+            let body = other.dropLast(tail.count)
+            if body == name { highest = max(highest, 1); continue }
+            guard body.hasPrefix(name + " ") else { continue }
+            let digits = body.dropFirst(name.count + 1)
+            guard (1...3).contains(digits.count), digits.allSatisfy({ $0.isASCII && $0.isNumber }), let n = Int(digits), n >= 1 else { continue }
+            highest = max(highest, n)
+        }
+        return highest + 1
     }
 }
