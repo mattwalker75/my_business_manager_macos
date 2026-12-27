@@ -660,7 +660,8 @@ NEW5, NEW7.
   documentsIn:)`, `help(…documents:)`): a new sentence that says where a file is must not say "Downloads".
   A file an answer names is previewed only when it lies DIRECTLY in such a folder (`ChatBubble.mayPreview`):
   the folder can be the person's home. `AppModel.downloadsFolder` is the default (scratch in a development
-  run and a test). Not pressed: Choose… and Show in Finder in that block.
+  run and a test). CLAUDE never pressed Choose… or Show in Finder in that block; Matt built it and tried
+  the setting and the numbering the same day: "works great... including the file number incrementer".
 - **A made file's name counts on from the highest number there** (Matt, same day: "always increment from the
   highest number", his example: file.txt and file 20.txt make file 21.txt): `MadeDocument.nextNumber`. Per
   kind of file; capitals don't count; only a number of up to three digits is a copy's number (a year at the
