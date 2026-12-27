@@ -25,7 +25,9 @@ final class ForecastTests: XCTestCase {
         try f.createBill(vendor: "Hartwell Insurance", dueDate: "2027-01-05", amount: 41_200)
         try f.createBill(vendor: "Coastal Fiber", dueDate: "2026-12-10", amount: 8_900)
         let paid = try f.createBill(vendor: "Paid already", dueDate: "2027-01-02", amount: 77_700)
-        try f.setBillStatus(id: paid.id, to: "paid")
+        // (paid on the day the forecast is made for, not on the day the test happens to run: left to the real
+        // date, its Ledger line was dated after "today" from December 27 on, and was counted as still to come)
+        try f.setBillStatus(id: paid.id, to: "paid", today: today)
         // a monthly recurring bill: every run inside the 90 days
         try f.createTemplate(.bill, name: "Dockside Offices", amount: 140_000, frequency: .monthly, nextRun: "2027-01-01")
         // a recurring expense of the Info page, and a renewal with a price
