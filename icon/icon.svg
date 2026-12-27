@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="My Business Manager">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4F9BF7"/>
+      <stop offset="1" stop-color="#1A56D0"/>
+    </linearGradient>
+  </defs>
+  <!-- the tile: Apple's icon grid leaves a margin round it -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)"/>
+  <rect x="106" y="106" width="812" height="812" rx="180" fill="none" stroke="#FFFFFF" stroke-opacity="0.20" stroke-width="12"/>
+  <!-- soft shadows under the two buildings -->
+  <rect x="592" y="446" width="200" height="412" rx="24" fill="#0A1530" fill-opacity="0.16"/>
+  <rect x="298" y="262" width="310" height="596" rx="32" fill="#0A1530" fill-opacity="0.18"/>
+  <!-- the building behind -->
+  <rect x="592" y="424" width="200" height="412" rx="22" fill="#D5E4FB"/>
+  <g fill="#7FA8EC">
+    <rect x="644" y="490" width="44" height="37" rx="7"/><rect x="710" y="490" width="44" height="37" rx="7"/>
+    <rect x="644" y="564" width="44" height="37" rx="7"/><rect x="710" y="564" width="44" height="37" rx="7"/>
+    <rect x="644" y="638" width="44" height="37" rx="7"/><rect x="710" y="638" width="44" height="37" rx="7"/>
+    <rect x="644" y="712" width="44" height="37" rx="7"/><rect x="710" y="712" width="44" height="37" rx="7"/>
+  </g>
+  <!-- the tower -->
+  <rect x="298" y="240" width="310" height="596" rx="30" fill="#FFFFFF"/>
+  <g fill="#2F6FE0">
+    <rect x="349" y="306" width="52" height="41" rx="7"/><rect x="505" y="306" width="52" height="41" rx="7"/>
+    <rect x="349" y="380" width="52" height="41" rx="7"/><rect x="427" y="380" width="52" height="41" rx="7"/>
+    <rect x="427" y="454" width="52" height="41" rx="7"/><rect x="505" y="454" width="52" height="41" rx="7"/>
+    <rect x="427" y="528" width="52" height="41" rx="7"/><rect x="505" y="528" width="52" height="41" rx="7"/>
+    <rect x="349" y="602" width="52" height="41" rx="7"/><rect x="505" y="602" width="52" height="41" rx="7"/>
+    <rect x="349" y="676" width="52" height="41" rx="7"/><rect x="427" y="676" width="52" height="41" rx="7"/><rect x="505" y="676" width="52" height="41" rx="7"/>
+  </g>
+  <g fill="#9CC0F7">
+    <rect x="427" y="306" width="52" height="41" rx="7"/><rect x="505" y="380" width="52" height="41" rx="7"/>
+    <rect x="349" y="454" width="52" height="41" rx="7"/><rect x="349" y="528" width="52" height="41" rx="7"/>
+    <rect x="427" y="602" width="52" height="41" rx="7"/>
+  </g>
+  <rect x="416" y="748" width="74" height="88" rx="11" fill="#14264A"/>
+  <rect x="210" y="828" width="604" height="30" rx="15" fill="#0F2F7A"/>
+</svg>
