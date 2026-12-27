@@ -36,7 +36,7 @@ extension AppModel {
         // (a page the person said the assistant may not look at is, to the assistant, a page that is turned off)
         return AssistantTools(files: files, off: offPages(for: resource).union(files.assistantHidden()), leadDays: settings.leadDays, vault: vault, web: settings.ai.internet ? WebReader() : nil,
                               service: service, changes: changes, asked: asked,
-                              makeDocument: { title, format, content in try AppModel.makeDocument(title: title, format: format, content: content, resourceName: name) }) { DocumentWords.read($0) }
+                              makeDocument: { draft in try AppModel.makeDocument(draft, resourceName: name) }) { DocumentWords.read($0) }
     }
 
     /// Where a document the assistant makes is put: the person's Downloads folder. A development run and a test
@@ -47,16 +47,18 @@ extension AppModel {
         return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Downloads", isDirectory: true)
     }
 
-    /// Writes a document the assistant asked for (a PDF or a text file) under a new name, and says where it is.
-    /// (The assistant works away from the window; the page-maker draws on the main thread.)
-    nonisolated static func makeDocument(title: String, format: String, content: String, resourceName: String) throws -> URL {
-        let folder = documentsFolder
-        if format == "text" { return try MadeDocument.save(Data(MadeDocument.plainText(content).utf8), title: title, ending: "txt", in: folder) }
+    /// Writes a document the assistant asked for (a PDF, a text file, an Excel workbook or a CSV file) under a
+    /// new name, and says where it is. (The assistant works away from the window; the page-maker draws on the
+    /// main thread.)
+    nonisolated static func makeDocument(_ draft: MadeDocument.Draft, resourceName: String) throws -> URL {
+        let folder = documentsFolder, title = draft.title, content = draft.content
+        if draft.isSpreadsheet { return try MadeDocument.save(MadeDocument.spreadsheet(draft), title: title, ending: draft.ending, in: folder) }
+        if draft.format == "text" { return try MadeDocument.save(Data(MadeDocument.plainText(content).utf8), title: title, ending: draft.ending, in: folder) }
         var pdf = Data()
         if Thread.isMainThread { pdf = DocumentPDF.data(title: title, content: content, resourceName: resourceName) }
         else { DispatchQueue.main.sync { pdf = DocumentPDF.data(title: title, content: content, resourceName: resourceName) } }
         if pdf.isEmpty { throw FileProblem("The PDF could not be drawn.") }
-        return try MadeDocument.save(pdf, title: title, ending: "pdf", in: folder)
+        return try MadeDocument.save(pdf, title: title, ending: draft.ending, in: folder)
     }
 
     /// AI Polish: the same words, tidied. Nothing but the text is sent.

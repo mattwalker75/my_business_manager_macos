@@ -421,6 +421,36 @@ final class AssistantAppTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(m.files(of: resource)).documents().isEmpty)
     }
 
+    func testTheAssistantMakesASpreadsheetAndTheChatShowsIt() async throws {
+        let (m, window, resource) = try ready()
+        let out = AppModel.documentsFolder
+        XCTAssertTrue(out.path.hasPrefix(Home.folder.path), "a test never writes into the real Downloads folder")
+        try? FileManager.default.removeItem(at: out)
+        defer { try? FileManager.default.removeItem(at: out) }
+        answers = [calls("create_document", #"{"title":"Expenses 2026","format":"xlsx","rows":[["Payee","Amount"],["Office Depot",42.5],["Post office","$7.00"]]}"#),
+                   says("**Expenses 2026.xlsx** is in your Downloads folder."),
+                   calls("create_document", #"{"title":"Expenses 2026","format":"csv","rows":[["Payee","Amount"],["Office Depot",42.5]]}"#),
+                   says("**Expenses 2026.csv** is in your Downloads folder.")]
+        let chat = window.chat
+        chat.send("Make a spreadsheet of my expenses", model: m, resource: resource)
+        await wait(for: chat)
+        XCTAssertNil(chat.problem)
+        XCTAssertEqual(chat.turns.map(\.role), ["user", "assistant"], "a true claim gets no note from the app")
+        XCTAssertTrue(requests[0]["messages"]?.array?.first?["content"]?.string?.contains("an Excel spreadsheet or a CSV file") ?? false)
+        let workbook = try XCTUnwrap(ChatBubble.documents(of: chat.turns[1]).first)
+        XCTAssertEqual(workbook.path, out.appendingPathComponent("Expenses 2026.xlsx").path)
+        XCTAssertEqual(FileWords.read(workbook), "Payee\tAmount\nOffice Depot\t42.5\nPost office\t7")
+        XCTAssertEqual(Files.symbol(for: workbook.lastPathComponent), "tablecells", "the card shows it as a table")
+        chat.send("And as a CSV file", model: m, resource: resource)
+        await wait(for: chat)
+        let csv = try XCTUnwrap(ChatBubble.documents(of: chat.turns[3]).first)
+        XCTAssertEqual(csv.lastPathComponent, "Expenses 2026.csv")
+        XCTAssertEqual(String(decoding: try Data(contentsOf: csv), as: UTF8.self), "\u{FEFF}Payee,Amount\nOffice Depot,42.50\n")
+        // both are kinds the chat's preview shows, and nothing was written into the resource's own folder
+        XCTAssertTrue(FileWords.isReadable(workbook) && FileWords.isReadable(csv))
+        XCTAssertTrue(try XCTUnwrap(m.files(of: resource)).documents().isEmpty)
+    }
+
     func testAFileIsLookedAtInAWindowOfTheAppsOwnOneAtATime() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }

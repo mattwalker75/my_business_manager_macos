@@ -614,7 +614,8 @@ NEW5, NEW7.
   secret in and check it is in no tool's result and in nothing sent (`testEveryReadingToolAnswers…`,
   `testTheAssistantCallsATool…`). Keep those tests when adding a tool.
 - **The assistant can make a document as a file, and nothing else is written by it** (Matt, December 26,
-  2026: a PDF or a text file, "in the Downloads folder for now", with a click to preview it). `create_document`
+  2026: a PDF or a text file, "in the Downloads folder for now", with a click to preview it; December 27:
+  also a spreadsheet, as an Excel workbook or a CSV file). `create_document`
   is the only tool that writes, and only a NEW file in Downloads (`MadeDocument.save`: never over a file that
   is there; the name keeps its spaces, unlike the data folder's files); it never touches a resource's records.
   The PDF is drawn by the app (`DocumentPDF`, the same running-text page-maker as the minutes; tables are tab
@@ -631,6 +632,18 @@ NEW5, NEW7.
   a note from the app (shown only, `ChatState.local`). The note's words are true even when `claimsAction`
   guessed wrong ("in this answer nothing was made or prepared"), so keep them that way: the check is a list of
   phrases, not understanding. A new tool that does something must be added to `succeeded`.
+- **A spreadsheet is the same tool with `rows` in place of `content`** (`Spreadsheet`, `MadeDocument.Draft`;
+  formats "xlsx" and "csv"). Rules: the first row is the headings and stays words; a cell is a number only
+  when it was sent as one or is plainly an amount (`Spreadsheet.amount`: never a text with zeros in front or
+  a bare run of more than nine digits); a column gets ONE look (`looks`: dollars, two decimals, or plain),
+  and a figure finer than a cent is never rounded in a CSV; text goes in as inline strings, so nothing is
+  ever a formula. Dates stay text on purpose: as Excel dates the app's own reader (`FileWords.xlsx`, used
+  by Search and the assistant) would read them back as day numbers. **The .xlsx is zipped in memory by
+  `ZipBytes`, not by `ditto`** (ditto is for backups: it works on a folder on the disk and can add the
+  Mac's own extras, and Excel offers to "repair" a workbook holding a part it does not know); the test
+  holds that the file has exactly its six parts and that the Mac's `unzip -t` finds them whole. One sheet
+  per workbook; if Matt asks for several, that is a `sheets` parameter and a loop in `xlsx`. Opened in
+  Microsoft Excel once, by hand, from a stand-in run; never made by a real model.
 - **A file the chat shows is looked at in the app's own preview window** (`FilePreviews`, FilePreview.swift;
   Matt, December 27, 2026: he wanted **Show in Finder** in the preview itself, "at the top by the other
   buttons"). The Mac's own Quick Look window (`.quickLookPreview`, still used by the other pages) takes no

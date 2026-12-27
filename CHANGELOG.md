@@ -11,6 +11,27 @@ code first. 441 tests in all. What the review still has open is in
 housekeeping of temporary files, rare edge cases), for Matt to pick from. None of these fixes was pressed in
 the running app by Claude: Matt's own try of 1.2.1 is the first.
 
+### The assistant makes spreadsheets: Excel and CSV (December 27, 2026)
+
+Matt: "enable the ability to generate spreadsheet files (thinking Excel format for this) and also lets add
+CSV files".
+
+- **"Make a spreadsheet of this year's expenses"** gives an Excel workbook (.xlsx), and **"…as a CSV
+  file"** a .csv, in the Downloads folder like the PDFs and text files, with the same card in the chat
+  (Preview, Show in Finder) and the same check that the file is really there before anything is said.
+- **A workbook is made to be worked with:** the first row is the headings, bold, and stays in view while
+  scrolling; amounts are real numbers, so a column can be added up, shown with a $ or with two decimals
+  as they came; each column is as wide as what it holds; the sheet has the document's name.
+- **What only looks like a number is left alone:** a ZIP code keeps its zero, a phone or account number
+  stays as written, a date stays a date as text. Nothing the assistant sends is ever written as a formula,
+  and a CSV cell that starts like one is marked so that a spreadsheet does not run it.
+- A model that sends its rows as records, as text, or as the kind of table it writes for a PDF is
+  understood too. At most 20,000 rows and 200 columns in one file.
+- Tried: the workbook from a scratch run opened in Microsoft Excel on this Mac with no warning (headings,
+  the frozen row and the dollar figures as meant), and in the app's preview; the CSV was read as text.
+  Only with the stand-in service: what a real model sends as rows has not been seen. Not tried: Numbers,
+  Google Sheets, a large sheet in Excel. Eight new tests (451).
+
 ### The preview of a document has Show in Finder (December 27, 2026)
 
 Matt: reading a document the assistant made, he wanted the file itself and had to go back to the chat for

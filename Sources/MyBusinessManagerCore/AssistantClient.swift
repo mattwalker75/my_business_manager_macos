@@ -195,9 +195,10 @@ public enum Assistant {
         return patterns.contains { text.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
-    /// Whether the claim is about a FILE (a PDF, a document, Downloads): only a document really made backs that.
+    /// Whether the claim is about a FILE (a PDF, a document, a spreadsheet, Downloads): only a document really
+    /// made backs that.
     static func claimsFile(_ text: String) -> Bool {
-        let made = #"(?:created|generated|made|saved|exported|ready|available|waiting)"#, file = #"(?:pdf|text file|\.txt|document|downloads|file)"#
+        let made = #"(?:created|generated|made|saved|exported|ready|available|waiting)"#, file = #"(?:pdf|text file|\.txt|document|downloads|file|spreadsheet|workbook|excel|\.xlsx|csv)"#
         return text.range(of: "\\b" + made + "\\b[^.!?\\n]{0,80}\\b" + file, options: [.regularExpression, .caseInsensitive]) != nil
             || text.range(of: "\\b" + file + "\\b[^.!?\\n]{0,60}\\b(?:has been|is|was|is now) (?:successfully )?" + made + "\\b", options: [.regularExpression, .caseInsensitive]) != nil
     }

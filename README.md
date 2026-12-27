@@ -23,7 +23,7 @@ and no cloud: you can always open your records in the Finder, and backing up is 
 | **Finances** | Ledger · Invoices · Bills · Budget · Reports · Forecast · Check-up (closing a month or a year) · Tax Tools |
 | **Records** | The Info page (company, owners, banking, insurance, licenses…) · Products / Services · Contacts · Bookmarks · Logins & Secrets |
 | **Tools** | Calendar and reminders · Search · History (earlier versions, recently deleted) · Backup and restore |
-| **Optional** | An AI assistant that answers from your records, prepares changes for you to approve, and writes PDF or text documents |
+| **Optional** | An AI assistant that answers from your records, prepares changes for you to approve, and writes documents for you: PDF, text, Excel or CSV |
 
 Every page has a **?** button at its top right with help for that page alone.
 

@@ -60,15 +60,17 @@ public final class AssistantTools {
     /// It never touches the resource's records: the file is a new one in the person's Downloads folder.
     static let createDocument = Definition(
         name: "create_document",
-        description: "Create a document as a FILE for the user: a PDF, or a plain text file. It is saved in their Downloads folder at once, under a new name (nothing is ever replaced), and the chat shows it with a button to preview it. Use this whenever the user asks you to make, write up, export, produce or give them a document, report, letter, summary, agenda or list as a PDF or a file. First gather the facts with your other tools, then pass the WHOLE document as `content`, written in Markdown: `# ` headings, paragraphs, `- ` bullets, `1. ` numbered lists, **bold**, *italic*, and simple tables (rows of | cell | cell |). Do not put the title in `content` again unless as its first `# ` heading. After it is made, tell the user its file name and that it is in Downloads.",
+        description: "Create a FILE for the user: a written document (a PDF, or a plain text file) or a spreadsheet (an Excel workbook, or a CSV file). It is saved in their Downloads folder at once, under a new name (nothing is ever replaced), and the chat shows it with a button to preview it. Use this whenever the user asks you to make, write up, export, produce or give them a document, report, letter, summary, agenda, list, table, spreadsheet or export as a file. First gather the facts with your other tools. FOR A PDF OR A TEXT FILE pass the WHOLE document as `content`, written in Markdown: `# ` headings, paragraphs, `- ` bullets, `1. ` numbered lists, **bold**, *italic*, and simple tables (rows of | cell | cell |); do not put the title in `content` again unless as its first `# ` heading. FOR A SPREADSHEET (\"xlsx\" or \"csv\") pass `rows` instead: a list of rows, each row a list of cells, the FIRST row the column headings, every row the same length. Write amounts and counts as plain JSON numbers (1234.5, not \"$1,234.50\") so the user can add the column up; write dates as \"YYYY-MM-DD\"; one kind of thing per column; no totals row unless asked for. Choose \"xlsx\" when the user says Excel or spreadsheet and \"csv\" only when they say CSV. After it is made, tell the user its file name and that it is in Downloads.",
         parameters: .object([
             ("type", .string("object")),
             ("properties", .object([
-                ("title", .object([("type", .string("string")), ("description", .string("The document's title; also its file name."))])),
-                ("format", .object([("type", .string("string")), ("enum", .array([.string("pdf"), .string("text")])), ("description", .string("\"pdf\" for a PDF, \"text\" for a plain .txt file."))])),
-                ("content", .object([("type", .string("string")), ("description", .string("The whole document, in Markdown."))])),
+                ("title", .object([("type", .string("string")), ("description", .string("The document's title; also its file name (and the sheet's name in a workbook)."))])),
+                ("format", .object([("type", .string("string")), ("enum", .array([.string("pdf"), .string("text"), .string("xlsx"), .string("csv")])), ("description", .string("\"pdf\" for a PDF, \"text\" for a plain .txt file, \"xlsx\" for an Excel workbook, \"csv\" for a CSV file."))])),
+                ("content", .object([("type", .string("string")), ("description", .string("For \"pdf\" and \"text\": the whole document, in Markdown."))])),
+                ("rows", .object([("type", .string("array")), ("description", .string("For \"xlsx\" and \"csv\": the rows, the first one the column headings. Example: [[\"Date\",\"Payee\",\"Amount\"],[\"2026-03-04\",\"Office Depot\",42.5]]")),
+                                  ("items", .object([("type", .string("array")), ("items", .object([("type", .array([.string("string"), .string("number"), .string("null")]))]))]))])),
             ])),
-            ("required", .array([.string("title"), .string("format"), .string("content")])),
+            ("required", .array([.string("title"), .string("format")])),
         ]),
         write: true, web: false)
 
@@ -128,9 +130,10 @@ public final class AssistantTools {
     let web: WebReader?
     let service: AIService?
     let documentText: ((URL) -> String?)?
-    /// Makes a document file from a title, a format ("pdf" or "text") and its Markdown, and says where it is.
-    /// The app gives this (it draws the PDF and knows the Downloads folder); without it the tool is not offered.
-    public typealias DocumentMaker = (_ title: String, _ format: String, _ content: String) throws -> URL
+    /// Makes a document file from what was asked for (a title, one of the four kinds, and its Markdown or its
+    /// rows), and says where it is. The app gives this (it draws the PDF and knows the Downloads folder);
+    /// without it the tool is not offered.
+    public typealias DocumentMaker = (_ draft: MadeDocument.Draft) throws -> URL
     let makeDocument: DocumentMaker?
     public let definitions: [Definition]
     /// What the assistant suggested during this answer, for the person to approve.
@@ -601,17 +604,27 @@ public final class AssistantTools {
 
         case "create_document":
             guard let makeDocument else { throw FileProblem("Documents can't be made here.") }
-            let title = try need(a, "title"), format = (text(a, "format") ?? "pdf").lowercased()
-            guard format == "pdf" || format == "text" else { throw FileProblem("format must be \"pdf\" or \"text\"") }
-            guard let content = a["content"]?.string, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw FileProblem("content is required: the whole document, in Markdown") }
-            if content.count > MadeDocument.mostWords { throw FileProblem("The document is too long to make in one piece (\(content.count) characters; \(MadeDocument.mostWords) at most).") }
-            let made = try makeDocument(title, format, content)
+            let title = try need(a, "title")
+            // (a spreadsheet's rows with no format named are a spreadsheet, not a PDF with nothing in it)
+            let asked = text(a, "format") ?? (a["rows"]?.array?.isEmpty == false ? "xlsx" : "pdf")
+            guard let format = MadeDocument.format(asked) else { throw FileProblem("format must be \"pdf\", \"text\", \"xlsx\" or \"csv\"") }
+            var draft = MadeDocument.Draft(title: title, format: format, content: a["content"]?.string ?? "")
+            if draft.isSpreadsheet {
+                draft.rows = try Spreadsheet.rows(a["rows"], orTableIn: draft.content)
+            } else {
+                guard !draft.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw FileProblem("content is required: the whole document, in Markdown") }
+                if draft.content.count > MadeDocument.mostWords { throw FileProblem("The document is too long to make in one piece (\(draft.content.count) characters; \(MadeDocument.mostWords) at most).") }
+            }
+            let made = try makeDocument(draft)
             // looked at again on the disk before anything is claimed: the file is there and holds something
             let bytes = (try? FileManager.default.attributesOfItem(atPath: made.path)[.size] as? Int) ?? 0
             guard bytes > 0 else { throw FileProblem("The document was not written: no file is at \(made.path). Tell the user it failed.") }
             created.append(made)
-            return .object([("created", .bool(true)), ("verified_on_disk", .bool(true)), ("bytes", .int(bytes)), ("file_name", .string(made.lastPathComponent)), ("absolutePath", .string(made.path)), ("format", .string(format)),
-                            ("note", .string("The file is saved in the user's Downloads folder, and the chat shows it with a Preview button. Tell the user its name and that it is in Downloads."))])
+            var result: [(String, JSONValue)] = [("created", .bool(true)), ("verified_on_disk", .bool(true)), ("bytes", .int(bytes)), ("file_name", .string(made.lastPathComponent)), ("absolutePath", .string(made.path)), ("format", .string(format))]
+            // (what went into a spreadsheet, so that the answer can say it and not guess: the headings are not counted)
+            if draft.isSpreadsheet { result += [("rows_written", .int(draft.rows.count - 1)), ("columns", .int(draft.rows.first?.count ?? 0))] }
+            result.append(("note", .string("The file is saved in the user's Downloads folder, and the chat shows it with a Preview button. Tell the user its name and that it is in Downloads.")))
+            return .object(result)
 
         // the nine that stage a change: checked now, so that a card is never shown for something that can't be done
         case "propose_create_note":

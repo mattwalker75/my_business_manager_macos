@@ -450,7 +450,7 @@ final class MadeDocumentTests: XCTestCase {
 
     func testADocumentIsOnlyOfferedWhereOneCanBeMade() throws {
         let b = try Bench()
-        let maker: AssistantTools.DocumentMaker = { _, _, _ in b.root }
+        let maker: AssistantTools.DocumentMaker = { _ in b.root }
         XCTAssertTrue(tools(b, maker: maker).definitions.contains { $0.name == "create_document" })
         XCTAssertFalse(tools(b, maker: nil).definitions.contains { $0.name == "create_document" })
         XCTAssertFalse(tools(b, changes: false, maker: maker).definitions.contains { $0.name == "create_document" }, "AI Assist only reads")
@@ -464,8 +464,8 @@ final class MadeDocumentTests: XCTestCase {
     func testADocumentIsMadeAndLookedAtOnTheDiskBeforeItIsCalledMade() async throws {
         let b = try Bench()
         let folder = b.root.appendingPathComponent("out")
-        let t = tools(b) { title, format, content in
-            try MadeDocument.save(Data(MadeDocument.plainText(content).utf8), title: title, ending: format == "pdf" ? "pdf" : "txt", in: folder)
+        let t = tools(b) { draft in
+            try MadeDocument.save(Data(MadeDocument.plainText(draft.content).utf8), title: draft.title, ending: draft.ending, in: folder)
         }
         let made = try JSON.parse(await t.run("create_document", arguments: ##"{"title":"Year end summary","format":"text","content":"# Year end\n\nIncome was **$3,200**."}"##))
         XCTAssertEqual(made["created"]?.bool, true)
@@ -491,13 +491,13 @@ final class MadeDocumentTests: XCTestCase {
         let nowhere = b.root.appendingPathComponent("out/never written.pdf")
         let empty = b.file("empty.pdf", "")
         for url in [nowhere, empty] {
-            let t = tools(b) { _, _, _ in url }
+            let t = tools(b) { _ in url }
             let result = await t.run("create_document", arguments: #"{"title":"X","format":"pdf","content":"words"}"#)
             XCTAssertTrue(result.hasPrefix(#"{"error""#), result)
             XCTAssertTrue(result.contains("was not written"), result)
             XCTAssertTrue(t.created.isEmpty)
         }
-        let failing = tools(b) { _, _, _ in throw FileProblem("The disk is full.") }
+        let failing = tools(b) { _ in throw FileProblem("The disk is full.") }
         let said = await failing.run("create_document", arguments: #"{"title":"X","format":"pdf","content":"words"}"#)
         XCTAssertTrue(said.contains("The disk is full."), said)
     }
@@ -519,8 +519,8 @@ final class VerifyTests: XCTestCase {
     private func bench() throws -> (Bench, AssistantTools, String) {
         let b = try filledForAssistant()
         let folder = b.root.appendingPathComponent("out")
-        let tools = AssistantTools(files: b.files, off: [], vault: b.store.vaultFolder(of: b.files.resource), makeDocument: { title, format, content in
-            try MadeDocument.save(Data(MadeDocument.plainText(content).utf8), title: title, ending: format == "pdf" ? "pdf" : "txt", in: folder)
+        let tools = AssistantTools(files: b.files, off: [], vault: b.store.vaultFolder(of: b.files.resource), makeDocument: { draft in
+            try MadeDocument.save(draft.isSpreadsheet ? MadeDocument.spreadsheet(draft) : Data(MadeDocument.plainText(draft.content).utf8), title: draft.title, ending: draft.ending, in: folder)
         })
         return (b, tools, AssistantWords.system(for: b.files, off: [], internet: false, vault: tools.vault.folder, documents: true, today: "2026-12-26"))
     }

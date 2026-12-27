@@ -239,8 +239,8 @@ final class ReviewFixTests: XCTestCase {
         let mine = b.store.vaultFolder(of: b.files.resource)
         // nothing there yet: every tool looks, finds nothing, and makes nothing
         var made: [URL] = []
-        let tools = AssistantTools(files: b.files, off: [], vault: mine, makeDocument: { title, _, content in
-            let out = try MadeDocument.save(Data(content.utf8), title: title, ending: "txt", in: b.root.appendingPathComponent("out"))
+        let tools = AssistantTools(files: b.files, off: [], vault: mine, makeDocument: { draft in
+            let out = try MadeDocument.save(Data(draft.content.utf8), title: draft.title, ending: "txt", in: b.root.appendingPathComponent("out"))
             made.append(out)
             return out
         })
@@ -281,8 +281,8 @@ final class ReviewFixTests: XCTestCase {
     func testAnAbsurdAmountFromTheAssistantIsRefusedAndADocumentIsShownEvenIfNothingIsSaid() async throws {
         let b = try filledForAssistant()
         let folder = b.root.appendingPathComponent("out")
-        let tools = AssistantTools(files: b.files, off: [], vault: b.store.vaultFolder(of: b.files.resource), makeDocument: { title, format, content in
-            try MadeDocument.save(Data(content.utf8), title: title, ending: format == "pdf" ? "pdf" : "txt", in: folder)
+        let tools = AssistantTools(files: b.files, off: [], vault: b.store.vaultFolder(of: b.files.resource), makeDocument: { draft in
+            try MadeDocument.save(Data(draft.content.utf8), title: draft.title, ending: draft.ending, in: folder)
         })
         for absurd in ["1e17", "1e300", "0.001", "-0.004", "\"99999999999999999999\""] {
             let result = await tools.run("propose_add_transaction", arguments: "{\"date\":\"2026-12-03\",\"type\":\"Expense\",\"counterparty\":\"X\",\"amountDollars\":\(absurd)}")

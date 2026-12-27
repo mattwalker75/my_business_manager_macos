@@ -45,7 +45,7 @@ final class AssistantFixTests: XCTestCase {
         let linked = await t.run("web_fetch", arguments: #"{"url":"https://linked.example/next"}"#)
         XCTAssertFalse(linked.hasPrefix(#"{"error""#), linked)
         // a site in the person's own records is known; what the model wrote into a document is not
-        let own = AssistantTools(files: b.files, off: [], vault: b.root, web: web(), makeDocument: { _, _, _ in b.file("made.txt", "x") })
+        let own = AssistantTools(files: b.files, off: [], vault: b.root, web: web(), makeDocument: { _ in b.file("made.txt", "x") })
         _ = await own.run("list_bookmarks", arguments: "{}")
         let bookmark = await own.run("web_fetch", arguments: #"{"url":"https://example.com/state/forms"}"#)
         XCTAssertFalse(bookmark.hasPrefix(#"{"error""#), bookmark)

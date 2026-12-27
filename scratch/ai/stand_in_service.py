@@ -47,7 +47,17 @@ class H(BaseHTTPRequestHandler):
         if text.startswith("[CHECK BY THE APP]") or "pretend" in text.lower():
             # an answer that claims a file it never made: for looking at the app's own note under it
             return self.send(reply({"role": "assistant", "content": "I've created the PDF and saved it to your Downloads folder."}))
-        if "pdf" in text.lower() or "document" in text.lower() or "text file" in text.lower():
+        if "spreadsheet" in text.lower() or "excel" in text.lower() or "csv" in text.lower():
+            # a spreadsheet: rows, the first one the headings; amounts as numbers, one as text with a $ to see it read
+            rows = [["Date", "Payee", "Category", "Amount", "Receipt"],
+                    ["2026-01-14", "Office Depot", "Supplies", 412.10, "Yes"],
+                    ["2026-02-02", "Harbor Lane Properties", "Rent", 1850, "Yes"],
+                    ["2026-02-19", "US Postal Service", "Postage", 96, "No"],
+                    ["2026-03-04", "Brightline Insurance, Inc.", "Insurance", "$1,240.50", "Yes"],
+                    ["2026-03-21", "City of Portland", "Licenses", 135.25, None]]
+            fmt = "csv" if "csv" in text.lower() else "xlsx"
+            call = {"id": "call_4", "type": "function", "function": {"name": "create_document", "arguments": json.dumps({"title": "Expenses 2026", "format": fmt, "rows": rows})}}
+        elif "pdf" in text.lower() or "document" in text.lower() or "text file" in text.lower():
             content = ("# Year end summary\n\nPrepared from the **Ledger** for the owners. Figures are for the year so far.\n\n## Profit and loss\n\n"
                        "| | Amount |\n|---|---|\n| Income | $48,250.00 |\n| Expenses | $19,430.75 |\n| **Net** | **$28,819.25** |\n\n## What stands out\n\n"
                        "- Income is up on last year, mostly from *two new customers*.\n- Supplies cost less than budgeted.\n   - Paper and ink: $412.10\n   - Postage: $96.00\n\n"
