@@ -643,7 +643,9 @@ NEW5, NEW7.
   Mac's own extras, and Excel offers to "repair" a workbook holding a part it does not know); the test
   holds that the file has exactly its six parts and that the Mac's `unzip -t` finds them whole. One sheet
   per workbook; if Matt asks for several, that is a `sheets` parameter and a loop in `xlsx`. Opened in
-  Microsoft Excel once, by hand, from a stand-in run; never made by a real model.
+  Microsoft Excel once, by hand, from a stand-in run. Matt built and tried it the same day: "The
+  spreadsheet functionality works great" (which model, and whether a CSV file was among what he made,
+  was not said). CLAUDE itself has only seen the stand-in's rows.
 - **A file the chat shows is looked at in the app's own preview window** (`FilePreviews`, FilePreview.swift;
   Matt, December 27, 2026: he wanted **Show in Finder** in the preview itself, "at the top by the other
   buttons"). The Mac's own Quick Look window (`.quickLookPreview`, still used by the other pages) takes no
@@ -651,6 +653,7 @@ NEW5, NEW7.
   one at a time, the next file where the last was left. `MBM_SNAP` draws that file area EMPTY (the Mac draws
   it from outside the app): look at it with a capture of the screen (Docs/Development.md). If he asks for
   the button on the other pages' previews, they call `FilePreviews.show` instead of `.quickLookPreview`.
+  Matt tried it in his own build the same day: going to the file's folder from the preview "works great".
 - **The assistant never changes a record.** The nine `propose_…` tools only add a `ProposedAction` to a list;
   `ChatState.apply` asks (`Confirm.ask`) and then calls `ResourceStore.apply`, which goes through the page's own
   function. A new kind of change gets a `propose_` tool and a case in `apply`, never a tool that writes.
