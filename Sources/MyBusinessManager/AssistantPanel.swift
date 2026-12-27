@@ -344,8 +344,6 @@ struct AssistantPanel: View {
     /// in the Assistant's own window: the window says which resource, and has its own close button
     var inWindow = false
     @State private var showingPast = false
-    /// a document or vault file being looked at (the Mac's own preview window)
-    @State private var preview: URL?
     @FocusState private var typing: Bool
 
     private var files: ResourceStore? { model.files(of: resource) }
@@ -365,7 +363,6 @@ struct AssistantPanel: View {
             }
         }
         .environment(\.openURL, OpenURLAction { url in follow(url) })
-        .quickLookPreview($preview)
         .onAppear { chat.readConversations(files); typing = true }
     }
 
@@ -448,7 +445,7 @@ struct AssistantPanel: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if chat.turns.isEmpty { welcome }
                     ForEach(chat.turns) { turn in
-                        ChatBubble(turn: turn, type: resource.type, folders: [model.vaultFolder(of: resource), AppModel.documentsFolder].compactMap { $0 }, go: { host.go($0, nil) }) { preview = $0 }.id(turn.id)
+                        ChatBubble(turn: turn, type: resource.type, folders: [model.vaultFolder(of: resource), AppModel.documentsFolder].compactMap { $0 }, go: { host.go($0, nil) }) { FilePreviews.show($0, palette: p) }.id(turn.id)
                     }
                     if chat.busy {
                         HStack(spacing: 8) {
@@ -588,11 +585,12 @@ struct AssistantPanel: View {
             return .handled
         }
         if url.isFileURL {
-            // a file of the AI Vault, or a document the assistant made, is looked at in the Mac's preview window
-            // (which only shows, it runs nothing); any other file is only pointed at in the Finder
+            // a file of the AI Vault, or a document the assistant made, is looked at in the app's preview window
+            // (the Mac's own drawing of it, which only shows and runs nothing, under a bar with Show in Finder);
+            // any other file is only pointed at in the Finder
             let known = [model.vaultFolder(of: resource), AppModel.documentsFolder].compactMap { $0?.resolvingSymlinksInPath().path }
             let inside = known.contains { url.resolvingSymlinksInPath().path.hasPrefix($0 + "/") }
-            if inside, FileWords.isReadable(url) || FileWords.isPicture(url) { preview = url } else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            if inside, FileWords.isReadable(url) || FileWords.isPicture(url) { FilePreviews.show(url, palette: p) } else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             return .handled
         }
         let scheme = url.scheme?.lowercased() ?? ""

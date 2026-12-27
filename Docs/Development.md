@@ -80,6 +80,8 @@ Sources/MyBusinessManager/       the SwiftUI app
   NoteEditor.swift    the note editor: the text view, its marks, what is drawn, the bar
   Pickers.swift       choosing a day (a month to click in) and a time, in windows of the app's own
   AssistantPanel.swift   the chat (ChatState, the panel, a bubble, links), AI Polish / AI Assist and their review sheet
+  FilePreview.swift   a file the chat shows, in a window of the app's own: the Mac's drawing of it under a bar
+                      with Show in Finder (the Mac's own Quick Look window takes no button from an app)
   AssistantSettings.swift   Settings › AI assistant, and Search by meaning under a resource's own settings
   AIKey.swift         the AI key in the Keychain (a file in MBM_HOME in a development run, memory in a test)
   FinancePDF.swift    PDFText (paragraphs, table rows by tab stops, rules), the invoice PDF, the reports PDF
@@ -198,7 +200,9 @@ MBM_SHEET=add|delete|palette
 MBM_ASK=<question>     open the assistant and ask it this (an empty one only opens it)
 MBM_NEWWINDOW=<name>   also open this resource in a window of its own
 MBM_SCROLL=bottom      scroll the page to its end first
-MBM_CLICK="x,y;x,y"    press the mouse at these places, one after another (points from the window's top left)
+MBM_CLICK="x,y;x,y"    press the mouse at these places, one after another (points from the window's top left);
+                       "x,y,n" presses in the window MBM_SNAP draws as n-window.png (the preview of a file),
+                       counted from under that window's title bar
 MBM_CONFIRM=yes|no     answer every "Save?" question this way instead of showing it
 MBM_WINDOW=1360x900    the window's size
 MBM_SNAP=<folder>      draw the app's own windows into PNG files there, then quit (MBM_SNAP_WAIT=<seconds>)
@@ -222,6 +226,9 @@ MBM_HOME=/tmp/mbm MBM_DATA=/tmp/mbm/data MBM_SAMPLE=1 MBM_OPEN="Harbor Lane Stud
 
 The picture is drawn by the app itself, so it shows only this app's windows. The frosted panels come out right in
 these pictures because the frost is a blurred copy of the wallpaper drawn by the app, not a system effect.
+**What the Mac draws from outside the app is empty in these pictures**: the file inside the preview window
+(`FilePreview.swift`) shows as a blank area under its bar. To see it, keep the run open (`MBM_SNAP_WAIT=14`)
+and take the window from the screen with `screencapture -x -o -l <window number>`.
 
 ## The documentation
 

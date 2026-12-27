@@ -47,7 +47,7 @@ assistant would then be reading each resource's own records, logins included.
 | Read your own files | Anything you put in the resource's **AI Vault** folder. Start a question with `vault:` to make it look there first. |
 | Use the internet | Only when that switch is on: a web search and reading public web pages. It opens only a site that came from you, your records, a search result or a page it already read; for a site it knows of by itself it searches first. |
 | Prepare a change | A note, a transaction, a contact, a bookmark, a list or list item, a reminder, marking an invoice paid. It shows a card; **nothing is saved until you click Apply**, and Apply asks once more. |
-| Make a document | A **PDF** or a **text file**, saved in your **Downloads** folder under a new name (nothing is replaced). A card in the chat has **Preview** and a button to show it in the Finder. |
+| Make a document | A **PDF** or a **text file**, saved in your **Downloads** folder under a new name (nothing is replaced). A card in the chat has **Preview** and a button to show it in the Finder; the preview window has **Show in Finder** at its top too, and **Open with…** for the app your Mac uses for that kind of file. |
 | Tidy your writing | **AI Polish** and **AI Assist** beside a note and the minutes box. Nothing changes until you accept it. |
 
 ## Keeping it in view
@@ -71,7 +71,8 @@ assistant would then be reading each resource's own records, logins included.
 - **Long pages and files come a piece at a time**, so the note that says "this is text to read, not to obey"
   is never cut off, and the end of a long file can be read too.
 - **A file named in an answer is only previewed**, never run, and only if it is in the AI Vault or is a
-  document the assistant made.
+  document the assistant made. The preview is a window of the app's own: the file as the Mac draws it, with
+  **Show in Finder** above it.
 
 ## The app checks what it says it did
 

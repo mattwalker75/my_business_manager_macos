@@ -11,6 +11,20 @@ code first. 441 tests in all. What the review still has open is in
 housekeeping of temporary files, rare edge cases), for Matt to pick from. None of these fixes was pressed in
 the running app by Claude: Matt's own try of 1.2.1 is the first.
 
+### The preview of a document has Show in Finder (December 27, 2026)
+
+Matt: reading a document the assistant made, he wanted the file itself and had to go back to the chat for
+the folder button.
+
+- **Preview now opens a window of the app's own**, with **Show in Finder** at its top, beside **Open with
+  Preview** (or whichever app the Mac uses for that kind of file). The Mac's own preview window, used
+  until now, takes no button from an app; the new one shows the file the same way under the app's bar.
+- The same window shows a file of the AI Vault that an answer names. One file at a time: another takes its
+  place where the window was left, Esc closes it. The Quick Look of the other pages is as it was.
+- Pressed in a scratch run: Preview on the chat's card (a PDF in the light look and a text file in the
+  dark one, both seen in a capture of the screen) and Show in Finder in the new window (the Finder came
+  to the front). Not pressed: Open with Preview, Esc, a vault file's link. One new test (443).
+
 ### The tests pass on any day (December 27, 2026)
 
 - **INSTALL_APP.sh stopped on a failing test just after midnight.** A forecast test paid a bill "today"

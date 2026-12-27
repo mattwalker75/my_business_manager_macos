@@ -421,6 +421,35 @@ final class AssistantAppTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(m.files(of: resource)).documents().isEmpty)
     }
 
+    func testAFileIsLookedAtInAWindowOfTheAppsOwnOneAtATime() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let one = folder.appendingPathComponent("One.txt"), two = folder.appendingPathComponent("Two.txt")
+        try Data("one".utf8).write(to: one)
+        try Data("two".utf8).write(to: two)
+        defer { FilePreviews.close() }
+        FilePreviews.show(one, palette: Palette())
+        let first = try XCTUnwrap(FilePreviews.window)
+        XCTAssertEqual(first.title, "One.txt")
+        XCTAssertEqual(FilePreviews.showing, one)
+        XCTAssertFalse(first.isVisible, "a test never puts a window on the screen")
+        XCTAssertEqual(first.appearance?.name, .aqua)
+        // the same file again is the same window; another file takes its place
+        FilePreviews.show(one, palette: Palette())
+        XCTAssertTrue(FilePreviews.window === first)
+        FilePreviews.show(two, palette: Palette(dark: true))
+        let second = try XCTUnwrap(FilePreviews.window)
+        XCTAssertFalse(second === first)
+        XCTAssertEqual(second.title, "Two.txt")
+        XCTAssertEqual(second.appearance?.name, .darkAqua, "the window's own parts follow the app's mode")
+        XCTAssertEqual(second.frame, first.frame, "the next file is shown where the last one was left")
+        // the bar says where the file is by its folder's name: the button beside it leads there
+        XCTAssertEqual(FilePreviews.place(of: one), "In \(folder.lastPathComponent)")
+        FilePreviews.close()
+        XCTAssertNil(FilePreviews.window)
+        XCTAssertNil(FilePreviews.showing)
+    }
+
     func testAnAnswerThatClaimsWhatDidNotHappenGetsANoteFromTheApp() async throws {
         let (m, window, resource) = try ready()
         answers = [says("I've created the PDF and saved it to your Downloads folder."), says("The PDF has been saved to your Downloads folder.")]

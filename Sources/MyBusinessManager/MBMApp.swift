@@ -263,7 +263,8 @@ struct WindowDresser: NSViewRepresentable {
 ///   MBM_ASK=<question>     open the assistant and ask it this (empty: only open it); point settings.json at a stand-in service first
 ///   MBM_NEWWINDOW=<name>   also open this resource in a window of its own
 ///   MBM_SCROLL=bottom      scroll the page to its end first (bottom-300: stop 300 points short of it)
-///   MBM_CLICK="x,y;x,y"    press the mouse at these places (points from the window's top left corner)
+///   MBM_CLICK="x,y;x,y"    press the mouse at these places (points from the window's top left corner);
+///                          "x,y,n" presses in the window that MBM_SNAP draws as n-window.png (the preview window)
 ///   MBM_CONFIRM=yes|no     answer every "Save?" question this way instead of showing it
 ///   MBM_WINDOW=1280x860    the window's size
 ///   MBM_SNAP=<folder>      after a moment draw the app's own windows into PNG files there, then quit
@@ -335,10 +336,14 @@ enum DevelopmentHooks {
         // MBM_CLICK="x,y;x,y": presses the mouse at these places (points from the window's top left corner), one
         // after another, as a person would — to check that a control really answers a click
         if let clicks = env["MBM_CLICK"] {
-            let points = clicks.split(separator: ";").map { $0.split(separator: ",").compactMap { Double($0) } }.filter { $0.count == 2 }
+            let points = clicks.split(separator: ";").map { $0.split(separator: ",").compactMap { Double($0) } }.filter { $0.count == 2 || $0.count == 3 }
             for (i, pt) in points.enumerated() {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2 + Double(i) * 0.5) {
-                    guard let w = NSApp.windows.first(where: { $0.isVisible && $0.attachedSheet == nil }) ?? NSApp.windows.first(where: { $0.isVisible }) else { return }
+                    // (a third number names a window by its place in the app's list: a window of the app's own
+                    // that is not the main one, such as the preview of a file)
+                    let named = pt.count == 3 ? NSApp.windows.indices.contains(Int(pt[2])) ? NSApp.windows[Int(pt[2])] : nil : nil
+                    if pt.count == 3, named?.isVisible != true { return }
+                    guard let w = named ?? NSApp.windows.first(where: { $0.isVisible && $0.attachedSheet == nil }) ?? NSApp.windows.first(where: { $0.isVisible }) else { return }
                     let target = w.attachedSheet ?? w
                     let height = target.contentView?.bounds.height ?? 0
                     let at = NSPoint(x: pt[0], y: height - pt[1])
