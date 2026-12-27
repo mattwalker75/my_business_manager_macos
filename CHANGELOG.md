@@ -2,14 +2,12 @@
 
 Version 1.0.0 was the port itself, built in phases (below, newest first). 1.0.1 is the first version after it.
 
-## 1.2.1 — The rest of the second code review (December 26, 2026)
+## 1.3.0 — The assistant makes spreadsheets, and its preview has Show in Finder (December 27, 2026)
 
-Matt moved the version to 1.2.1 late on December 26, 2026 ("please set the version to 1.2.1"), once the second
-review's Tier 2, Tier 3 and eight of its Tier 4 were fixed: fifty changes since 1.2.0, each checked in the
-code first. 441 tests in all. What the review still has open is in
-`scratch/review_2026-12-26_second/OUTSTANDING.md`: 24 small findings of Tier 4 (slowness on large data,
-housekeeping of temporary files, rare edge cases), for Matt to pick from. None of these fixes was pressed in
-the running app by Claude: Matt's own try of 1.2.1 is the first.
+Matt asked for the version to move on December 27, 2026 ("can you bump the version of the tool?"), after he
+had built and tried both additions himself: going to a file's folder from the preview "works great", and
+"the spreadsheet functionality works great". He named no number; 1.3.0 was chosen because both are new
+things the app can do, not repairs. 451 tests in all.
 
 ### The assistant makes spreadsheets: Excel and CSV (December 27, 2026)
 
@@ -45,6 +43,15 @@ the folder button.
 - Pressed in a scratch run: Preview on the chat's card (a PDF in the light look and a text file in the
   dark one, both seen in a capture of the screen) and Show in Finder in the new window (the Finder came
   to the front). Not pressed: Open with Preview, Esc, a vault file's link. One new test (443).
+
+## 1.2.1 — The rest of the second code review (December 26, 2026)
+
+Matt moved the version to 1.2.1 late on December 26, 2026 ("please set the version to 1.2.1"), once the second
+review's Tier 2, Tier 3 and eight of its Tier 4 were fixed: fifty changes since 1.2.0, each checked in the
+code first. 441 tests in all. What the review still has open is in
+`scratch/review_2026-12-26_second/OUTSTANDING.md`: 24 small findings of Tier 4 (slowness on large data,
+housekeeping of temporary files, rare edge cases), for Matt to pick from. None of these fixes was pressed in
+the running app by Claude: Matt's own try of 1.2.1 is the first.
 
 ### The tests pass on any day (December 27, 2026)
 

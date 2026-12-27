@@ -39,7 +39,9 @@ folder; CHANGELOG.md for what each phase added.
 - **The version stayed 1.0.0** until Matt said to move it: 1.0.1 on December 26, 2026 ("feel free to bump the
   version to 1.0.1"), 1.1.0 the same day for the review's bug list and the enhancements, and 1.2.0 that night
   after the second code review ("lets bump the version to 1.2.0"), and 1.2.1 later that night once Tiers
-  2 and 3 and eight of Tier 4 were fixed ("please set the version to 1.2.1"). He says when it moves again.
+  2 and 3 and eight of Tier 4 were fixed ("please set the version to 1.2.1"), and 1.3.0 on December 27, 2026
+  ("can you bump the version of the tool?": he named no number; 1.3.0 because spreadsheets and the preview's
+  Show in Finder are new things, not repairs; he may ask for another number). He says when it moves again.
 
 ## Rules that exist for a reason
 
@@ -275,8 +277,8 @@ Backup, the year-end package and restore are covered by tests that really zip an
 ## Version 1.1.0 (the review's bug list): rules that exist for a reason
 
 - **1.1.0 was the first review's list** (finished, and installed by Matt, on the evening of December 26, 2026);
-  the version is 1.2.1 (1.2.0 was the second code review's majors and Tier 1; 1.2.1 its Tiers 2 and 3 and eight of Tier 4;
-  24 small ones of Tier 4 are open). He picks the next group each time; bugs come before features. What is open now: `scratch/review_2026-12-26_second/OUTSTANDING.md` (the first review's own
+  the version is 1.3.0 (1.2.0 was the second code review's majors and Tier 1; 1.2.1 its Tiers 2 and 3 and eight of Tier 4;
+  1.3.0 the assistant's spreadsheets and its preview window; 24 small ones of Tier 4 are open). He picks the next group each time; bugs come before features. What is open now: `scratch/review_2026-12-26_second/OUTSTANDING.md` (the first review's own
   file, `scratch/review_2026-12-26/OUTSTANDING.md`, holds the features nothing was built of).
 - **A numbered item's number is counted, never stored**, by `NoteMarkup.Count` (the reader, the writer, the
   editor's drawing, a made document and its plain text all use it). An empty line ends a list unless the next
