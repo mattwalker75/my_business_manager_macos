@@ -99,7 +99,8 @@ Help/pictures/        the pictures of the pages' help (copied into the app by BU
 tools/help_pictures/  make.sh makes those pictures again from the app's example data; crop.swift cuts them
 icon/                 icon.svg → MyBusinessManager.icns (make_icns.sh)
 Tests/                core tests and app tests
-scratch/              mockup generators and other throwaway work (not committed)
+scratch/              registry/ (what two generated Swift files are made from) and ai/ (the stand-in AI service) are
+                      in git; the rest is throwaway work and the review reports, and is not committed
 ```
 
 ## Build and test

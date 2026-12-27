@@ -1,0 +1,283 @@
+[
+ {
+  "kind": "invoice",
+  "section": "invoices",
+  "due": "due_date",
+  "title": "customer_name",
+  "context": [
+   "invoice_number",
+   "total_cents"
+  ],
+  "label": "Invoice",
+  "exclude": [
+   "status",
+   [
+    "paid",
+    "void"
+   ]
+  ],
+  "doneColumn": null
+ },
+ {
+  "kind": "bill",
+  "section": "bills",
+  "due": "due_date",
+  "title": "vendor_name",
+  "context": [
+   "bill_number",
+   "amount_cents"
+  ],
+  "label": "Bill",
+  "exclude": [
+   "status",
+   [
+    "paid",
+    "void"
+   ]
+  ],
+  "doneColumn": null
+ },
+ {
+  "kind": "license",
+  "section": "licenses",
+  "due": "expires_date",
+  "title": "license_type",
+  "context": [
+   "jurisdiction",
+   "license_number"
+  ],
+  "label": "License / permit",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "trademark",
+  "section": "trademarks",
+  "due": "next_renewal_date",
+  "title": "mark",
+  "context": [
+   "jurisdiction",
+   "registration_number"
+  ],
+  "label": "Trademark / IP",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "domain",
+  "section": "domains",
+  "due": "expiry_date",
+  "title": "domain",
+  "context": [
+   "registrar"
+  ],
+  "label": "Domain",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "loan",
+  "section": "loans",
+  "due": "next_payment_date",
+  "title": "lender",
+  "context": [
+   "current_balance_cents"
+  ],
+  "label": "Loan payment",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "insurance",
+  "section": "insurance",
+  "due": "renewal_date",
+  "title": "carrier",
+  "context": [
+   "policy_number",
+   "coverage_type"
+  ],
+  "label": "Insurance renewal",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "compliance",
+  "section": "compliance",
+  "due": "due_date",
+  "title": "title",
+  "context": [
+   "kind"
+  ],
+  "label": "Compliance event",
+  "exclude": null,
+  "doneColumn": "completed_at"
+ },
+ {
+  "kind": "recurring_expense",
+  "section": "recurring-expenses",
+  "due": "next_due_date",
+  "title": "label",
+  "context": [
+   "frequency",
+   "amount_cents"
+  ],
+  "label": "Recurring expense",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "software_license",
+  "section": "software",
+  "due": "renewal_date",
+  "title": "product",
+  "context": [
+   "seats",
+   "cost_cents"
+  ],
+  "label": "Software license",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "vehicle_registration",
+  "section": "vehicles",
+  "due": "registration_expiry",
+  "title": "make",
+  "context": [
+   "model",
+   "plate"
+  ],
+  "label": "Vehicle registration",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "warranty",
+  "section": "warranties",
+  "due": "expiry_date",
+  "title": "item",
+  "context": [
+   "brand",
+   "provider"
+  ],
+  "label": "Warranty",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "membership_renewal",
+  "section": "memberships",
+  "due": "renewal_date",
+  "title": "name",
+  "context": [
+   "category",
+   "cost_cents"
+  ],
+  "label": "Membership renewal",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "travel_id_expiry",
+  "section": "travel",
+  "due": "expiry_date",
+  "title": "doc_type",
+  "context": [
+   "holder",
+   "number"
+  ],
+  "label": "ID / document expiry",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "milestone",
+  "section": "milestones",
+  "due": "target_date",
+  "title": "name",
+  "context": [
+   "status"
+  ],
+  "label": "Milestone",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "contract",
+  "section": "contracts",
+  "due": "end_date",
+  "title": "title",
+  "context": [
+   "party",
+   "status"
+  ],
+  "label": "Contract expiry",
+  "exclude": [
+   "status",
+   [
+    "expired",
+    "terminated"
+   ]
+  ],
+  "doneColumn": null
+ },
+ {
+  "kind": "equipment_maintenance",
+  "section": "equipment-maintenance",
+  "due": "next_service_date",
+  "title": "equipment",
+  "context": [
+   "provider"
+  ],
+  "label": "Equipment service",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "registered_agent_renewal",
+  "section": "registered-agent",
+  "due": "renewal_date",
+  "title": "name",
+  "context": [],
+  "label": "Registered agent renewal",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "home_maintenance",
+  "section": "home-maintenance",
+  "due": "next_service_date",
+  "title": "item",
+  "context": [
+   "provider"
+  ],
+  "label": "Home maintenance",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "calendar_event",
+  "section": "calendar_events",
+  "due": "event_date",
+  "title": "title",
+  "context": [
+   "event_time",
+   "notes"
+  ],
+  "label": "Calendar event",
+  "exclude": null,
+  "doneColumn": null
+ },
+ {
+  "kind": "certification_expiry",
+  "section": "certifications",
+  "due": "expiry_date",
+  "title": "name",
+  "context": [
+   "issuer"
+  ],
+  "label": "Certification expiry",
+  "exclude": null,
+  "doneColumn": null
+ }
+]

@@ -4,6 +4,11 @@ build/
 *.xcodeproj
 DerivedData/
 .DS_Store
-scratch/
+# scratch/ is throwaway work and the review reports; only what the code is made from, and the stand-in AI
+# service for development, are kept in git
+scratch/*
+!scratch/registry/
+!scratch/ai/
+__pycache__/
 *.profraw
 *.swp

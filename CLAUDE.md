@@ -8,8 +8,8 @@ bolt_llm beside it in `..` (scripts, docs, habits); my_notes is the model for th
 **This is a git repository since December 26, 2026** (GitHub, `my_business_manager_macos`, PUBLIC). It was built in
 `REPOs/my_business_manager_MACOS` without git and copied here at version 1.2.1; work goes on here. One commit per
 change with a CHANGELOG entry; never push (Matt pushes). Because it is public: nothing of Matt's own data, no path
-of his Mac and no key ever goes into a commit, a picture or a test; `scratch/` (the review reports, the generators'
-inputs, throwaway work) is not committed.
+of his Mac and no key ever goes into a commit, a picture or a test; of `scratch/` only `registry/` (the generators'
+inputs) and `ai/` (the stand-in service) are committed: the review reports and the open-items list stay on this Mac.
 
 Read Docs/Development.md for the layout, build / test commands and development hooks; Docs/Format.md for the data
 folder; CHANGELOG.md for what each phase added.
