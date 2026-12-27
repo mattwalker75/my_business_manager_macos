@@ -434,7 +434,7 @@ struct DocSheet: View {
                             DayField(day: $keepUntil, optional: true)
                             Button("Forever") { keepUntil = Retention.forever }.buttonStyle(.appCompact)
                             ForEach([3, 7], id: \.self) { years in
-                                Button("\(years) Years") { keepUntil = "\(Calendar.current.component(.year, from: Date()) + years)-12-31" }.buttonStyle(.appCompact)
+                                Button("\(years) Years") { keepUntil = "\(Calendar.current.component(.year, from: Clock.now()) + years)-12-31" }.buttonStyle(.appCompact)
                             }
                         }
                     }

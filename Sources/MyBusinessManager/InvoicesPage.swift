@@ -72,7 +72,7 @@ extension Says {
         let parts = iso.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]) else { return iso }
         let month = (DateFormatter().shortMonthSymbols ?? [])[parts[1] - 1]
-        return parts[0] == Calendar.current.component(.year, from: Date()) ? "\(month) \(parts[2])" : "\(month) \(parts[2]), \(String(parts[0]).suffix(2))"
+        return parts[0] == Calendar.current.component(.year, from: Clock.now()) ? "\(month) \(parts[2])" : "\(month) \(parts[2]), \(String(parts[0]).suffix(2))"
     }
 }
 
@@ -88,7 +88,7 @@ struct PapersPage: View {
     private var files: ResourceStore? { model.files(of: resource) }
     private var compact: Bool { windowSize.width - Z(model.prefs.menuOpen ? 264 : 18) < Z(1010) }
     private var one: String { kind == .invoice ? "invoice" : "bill" }
-    private var thisYear: String { String(Calendar.current.component(.year, from: Date())) }
+    private var thisYear: String { String(Calendar.current.component(.year, from: Clock.now())) }
 
     var body: some View {
         VStack(spacing: 0) {

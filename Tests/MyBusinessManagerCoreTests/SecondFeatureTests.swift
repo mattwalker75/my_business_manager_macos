@@ -342,7 +342,7 @@ final class InboxTests: XCTestCase {
         func put(_ name: String, age: TimeInterval) throws {
             let url = inbox.appendingPathComponent(name)
             try Data("x".utf8).write(to: url)
-            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -age)], ofItemAtPath: url.path)
+            try FileManager.default.setAttributes([.modificationDate: Clock.now().addingTimeInterval(-age)], ofItemAtPath: url.path)
         }
         try put("IMG_0001.HEIC", age: 300)
         try put("scan.pdf", age: 100)

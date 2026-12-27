@@ -251,11 +251,11 @@ struct ReportsData {
 enum ReportsPDF {
     static func name(_ data: ReportsData) -> String { "\(data.resourceName)_Reports_\(data.year).pdf".split(whereSeparator: \.isWhitespace).joined(separator: "_") }
 
-    static func data(_ data: ReportsData, generated: Date = Date()) -> Data {
+    static func data(_ data: ReportsData, generated: Date = Clock.now()) -> Data {
         PDFPages.data(text(data, generated: generated), footer: "\(data.resourceName) — Financial Reports \(data.year)")
     }
 
-    static func text(_ data: ReportsData, generated: Date = Date()) -> NSAttributedString {
+    static func text(_ data: ReportsData, generated: Date = Clock.now()) -> NSAttributedString {
         let t = PDFText(), w = PDFText.width
         let teal = NSColor(red: 0.06, green: 0.42, blue: 0.38, alpha: 1)
         // in a file for an accountant a minus is the plain keyboard one

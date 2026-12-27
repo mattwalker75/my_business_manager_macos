@@ -112,6 +112,19 @@ swift test             # all tests
 ./INSTALL_APP.sh       # tests, build, install to /Applications
 ```
 
+**The tests must pass on any day.** INSTALL_APP.sh stops when one fails, so a test that only passes on the
+day it was written blocks the install later (it happened the night after December 26, 2026). `Clock.now()`
+is the one place that says what moment it is; in a test run, and only there, `MBM_TEST_NOW` makes it another
+day, so the whole suite can be run as of that day:
+
+```
+MBM_TEST_NOW=2027-01-01 swift test     # New Year's Day
+MBM_TEST_NOW=2028-02-29 swift test     # a leap day
+```
+
+Run it as of a few later dates after adding tests that deal with days. In a test, pass the day (`today:`)
+to whatever takes one, and ask `Clock.now()`, not `Date()`, when "now" is needed (a stopwatch may use `Date()`).
+
 `MBM_BANK=<name>` (with `MBM_PAGE=ledger`) opens that bank's window and `MBM_BANK_JS=<script>` runs in its page;
 `MBM_STATEMENT=<file>` opens the review on a statement file straight away;
 in a development run a bank's address may be a `file://` page, so the route can be tried on a stand-in page with a

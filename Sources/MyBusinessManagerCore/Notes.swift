@@ -114,7 +114,7 @@ extension ResourceStore {
     }
 
     @discardableResult
-    public func createNote(title: String, body: String = "", tags: [String] = [], now: Date = Date()) throws -> Note {
+    public func createNote(title: String, body: String = "", tags: [String] = [], now: Date = Clock.now()) throws -> Note {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty { throw FileProblem("Give the note a title.") }
         if name.count > ResourceStore.maxNoteTitle { throw FileProblem("That title is too long (\(ResourceStore.maxNoteTitle) characters at most).") }
@@ -142,7 +142,7 @@ extension ResourceStore {
 
     /// Saves a note's title, tags and words. Its file keeps its name and place.
     @discardableResult
-    public func updateNote(id: Int, title: String, body: String, tags: [String], now: Date = Date()) throws -> Note {
+    public func updateNote(id: Int, title: String, body: String, tags: [String], now: Date = Clock.now()) throws -> Note {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty { throw FileProblem("The title can't be empty.") }
         if name.count > ResourceStore.maxNoteTitle { throw FileProblem("That title is too long (\(ResourceStore.maxNoteTitle) characters at most).") }

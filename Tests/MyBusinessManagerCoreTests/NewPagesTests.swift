@@ -828,11 +828,11 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(f.recentlyDeleted().count, 1)
         XCTAssertGreaterThan(f.historySize(), 0)
         // a deleted thing is kept thirty days, an earlier version ninety
-        XCTAssertEqual(f.tidyHistory(now: Date(timeIntervalSinceNow: 29 * 86_400)), 0)
-        XCTAssertEqual(f.tidyHistory(now: Date(timeIntervalSinceNow: 31 * 86_400)), 2, "the note's entry and its words")
+        XCTAssertEqual(f.tidyHistory(now: Clock.now().addingTimeInterval(29 * 86_400)), 0)
+        XCTAssertEqual(f.tidyHistory(now: Clock.now().addingTimeInterval(31 * 86_400)), 2, "the note's entry and its words")
         XCTAssertEqual(f.recentlyDeleted().count, 0)
         XCTAssertEqual(f.earlierVersions().count, 1)
-        XCTAssertEqual(f.tidyHistory(now: Date(timeIntervalSinceNow: 91 * 86_400)), 1)
+        XCTAssertEqual(f.tidyHistory(now: Clock.now().addingTimeInterval(91 * 86_400)), 1)
         XCTAssertEqual(f.historyEntries().count, 0)
         // only the last fifty versions of one thing stay
         let busy = try f.createNote(title: "Busy", body: "0")

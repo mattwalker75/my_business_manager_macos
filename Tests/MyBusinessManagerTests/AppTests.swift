@@ -238,7 +238,7 @@ final class AppModelTests: XCTestCase {
         let m = try model()
         let acme = try m.addResource(name: "Acme LLC", type: .business)
         let files = try XCTUnwrap(m.files(of: acme))
-        try files.createNote(title: "Older note", now: Date(timeIntervalSinceNow: -86_400 * 3))
+        try files.createNote(title: "Older note", now: Clock.now().addingTimeInterval(-86_400 * 3))
         try files.createNote(title: "Newest note")
         XCTAssertEqual(m.dashboard(for: acme).recent.map(\.title), ["Newest note", "Older note"])
         XCTAssertTrue(m.setPage(.notes, on: false, for: acme))

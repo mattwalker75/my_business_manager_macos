@@ -45,7 +45,7 @@ struct DashboardPage: View {
     static func today() -> String {
         let f = DateFormatter()
         f.dateFormat = "EEEE, MMMM d"
-        return f.string(from: Date())
+        return f.string(from: Clock.now())
     }
 }
 

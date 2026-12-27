@@ -156,7 +156,7 @@ public enum Reports {
     }
 
     /// The years to offer: every year the ledger has anything in, and this year, the latest first.
-    public static func years(_ txns: [Txn], thisYear: Int = Calendar.current.component(.year, from: Date())) -> [Int] {
+    public static func years(_ txns: [Txn], thisYear: Int = Calendar.current.component(.year, from: Clock.now())) -> [Int] {
         Array(Set(txns.map(\.year)).union([thisYear])).sorted(by: >)
     }
 

@@ -30,7 +30,7 @@ public enum TimeOfDay {
     public static func text(hour: Int, minute: Int, pm: Bool) -> String { String(format: "%d:%02d %@", hour, minute, pm ? "PM" : "AM") }
 
     /// The time on the clock now.
-    public static func now(_ date: Date = Date()) -> String {
+    public static func now(_ date: Date = Clock.now()) -> String {
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
         let h24 = c.hour ?? 0
         return text(hour: h24 % 12 == 0 ? 12 : h24 % 12, minute: c.minute ?? 0, pm: h24 >= 12)

@@ -64,7 +64,7 @@ enum DocumentPDF {
         func date() {
             guard !dated else { return }
             dated = true
-            out.append(words([NoteRun(day.string(from: Date()))], size: 10, color: grey, paragraph: style(space: 12)))
+            out.append(words([NoteRun(day.string(from: Clock.now()))], size: 10, color: grey, paragraph: style(space: 12)))
         }
         if !startsWithTitle { date() }
 

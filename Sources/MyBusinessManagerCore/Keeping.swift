@@ -70,7 +70,7 @@ extension DataStore {
 public enum CalendarFeed {
     /// What is due, as a calendar file (iCalendar): one all-day entry for each due date, named with the
     /// resource it belongs to. Apple Calendar and every other calendar program reads it.
-    public static func ics(_ items: [(resource: String, reminder: Reminder)], made: Date = Date()) -> String {
+    public static func ics(_ items: [(resource: String, reminder: Reminder)], made: Date = Clock.now()) -> String {
         let stamp: String = {
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyyMMdd'T'HHmmss'Z'"

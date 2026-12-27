@@ -44,7 +44,7 @@ public enum Inbox {
     }
 
     /// A name for something that arrives with none (pasted, or sent from a phone): "Pasted 2026-12-26 at 19.30.12.png".
-    public static func name(_ word: String, ending: String, at date: Date = Date()) -> String {
+    public static func name(_ word: String, ending: String, at date: Date = Clock.now()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
         return "\(word) \(f.string(from: date)).\(ending)"

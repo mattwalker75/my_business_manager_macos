@@ -246,7 +246,7 @@ public final class History {
         guard isOn, let path, !History.skips(path), let old, old != new else { return }
         lock.lock(); defer { lock.unlock() }
         guard paused == 0 else { return }
-        let now = Date(), stamp = Clock.stamp(now)
+        let now = Clock.now(), stamp = Clock.stamp(now)
         var entries = read(home), added: [HistoryEntry] = []
         func recently(_ match: (HistoryEntry) -> Bool) -> Bool {
             guard quiet > 0, forced == 0, let last = entries.last(where: { $0.kind == .changed && match($0) }), let when = Clock.date(fromStamp: last.at) else { return false }
@@ -349,7 +349,7 @@ public final class History {
 
     /// Drops what is older than it is kept for, and versions beyond the last fifty of one thing. Gives back how many went.
     @discardableResult
-    public func tidy(home: URL, now: Date = Date()) -> Int {
+    public func tidy(home: URL, now: Date = Clock.now()) -> Int {
         lock.lock(); defer { lock.unlock() }
         let all = read(home)
         guard !all.isEmpty else { return 0 }
@@ -408,7 +408,7 @@ extension ResourceStore {
     public func historyEntries() -> [HistoryEntry] { history.entries(in: historyHome) }
     /// Drops what is older than it is kept for; how many went.
     @discardableResult
-    public func tidyHistory(now: Date = Date()) -> Int { history.tidy(home: historyHome, now: now) }
+    public func tidyHistory(now: Date = Clock.now()) -> Int { history.tidy(home: historyHome, now: now) }
     /// Forgets everything kept for this resource.
     public func clearHistory() { history.clear(home: historyHome) }
     /// How much room the history takes in the resource's folder, in bytes.

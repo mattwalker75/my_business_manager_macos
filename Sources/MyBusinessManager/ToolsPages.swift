@@ -26,8 +26,8 @@ struct CalendarPage: View {
     @EnvironmentObject private var session: WindowSession
     @Environment(\.palette) private var p
     let resource: Resource
-    @State private var year = Calendar.current.component(.year, from: Date())
-    @State private var month = Calendar.current.component(.month, from: Date())
+    @State private var year = Calendar.current.component(.year, from: Clock.now())
+    @State private var month = Calendar.current.component(.month, from: Clock.now())
     @State private var reminders: [Reminder] = []
 
     private var files: ResourceStore? { model.files(of: resource) }
@@ -46,7 +46,7 @@ struct CalendarPage: View {
         let byDay = Dictionary(grouping: reminders, by: \.dueDate)
         VStack(spacing: 0) {
             PageHeader(title: "Calendar", subtitle: "Everything with a date, from every page") {
-                Button("Today") { year = calendar.component(.year, from: Date()); month = calendar.component(.month, from: Date()) }.buttonStyle(.app)
+                Button("Today") { year = calendar.component(.year, from: Clock.now()); month = calendar.component(.month, from: Clock.now()) }.buttonStyle(.app)
                 Button { editEvent(nil, on: today) } label: { Label("Add event", systemImage: "plus") }.buttonStyle(.appPrimary)
             }
             VStack(spacing: 8) {
@@ -477,7 +477,7 @@ struct BackupPage: View {
     @EnvironmentObject private var session: WindowSession
     @Environment(\.palette) private var p
     let resource: Resource
-    @State private var year = Calendar.current.component(.year, from: Date())
+    @State private var year = Calendar.current.component(.year, from: Clock.now())
     @State private var years: [Int] = []
     @State private var busy = false
     @State private var withLogins = false

@@ -242,7 +242,7 @@ enum Sample {
             _ = try? files.saveLogin(id: nil, description: "Office Wi-Fi", url: nil, secret: "network: HarborLane\npassword: example-only-wifi", folder: nil)
         }
         if ((try? files.events()) ?? []).isEmpty {
-            let day: (Int) -> String = { Clock.today(Calendar.current.date(byAdding: .day, value: $0, to: Date()) ?? Date()) }
+            let day: (Int) -> String = { Clock.today(Calendar.current.date(byAdding: .day, value: $0, to: Clock.now()) ?? Clock.now()) }
             _ = try? files.saveEvent(id: nil, title: "Call with the CPA", date: day(4), time: "10:00", notes: "Bring the mileage log")
             _ = try? files.saveEvent(id: nil, title: "Studio closed", date: day(7))
             _ = try? files.saveEvent(id: nil, title: "Pinecrest kickoff", date: day(12), time: "14:30")

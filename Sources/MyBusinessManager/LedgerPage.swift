@@ -28,7 +28,7 @@ final class LedgerState: ObservableObject {
         linked = files.linkedTransactions()
         // the page opens on this year when it has anything, else on everything
         if !chosenPeriod {
-            let now = Calendar.current.component(.year, from: Date())
+            let now = Calendar.current.component(.year, from: Clock.now())
             filter.period = all.contains { $0.year == now } ? .thisYear : .all
             chosenPeriod = true
         }
@@ -40,7 +40,7 @@ final class LedgerState: ObservableObject {
     /// under the same category, or under none, and did not add up to the figure clicked).
     func show(year: Int, category: String?, type: String? = nil) {
         filter = LedgerFilter()
-        filter.period = year == Calendar.current.component(.year, from: Date()) ? .thisYear : .year(year)
+        filter.period = year == Calendar.current.component(.year, from: Clock.now()) ? .thisYear : .year(year)
         filter.category = category
         if let type, LedgerType.named(type) != nil { filter.type = type }
         chosenPeriod = true
@@ -63,7 +63,7 @@ final class LedgerState: ObservableObject {
 
     /// The stretches of days to offer: the usual ones, then each earlier year the ledger has.
     var periods: [LedgerPeriod] {
-        let now = Calendar.current.component(.year, from: Date())
+        let now = Calendar.current.component(.year, from: Clock.now())
         let older = Set(all.map(\.year)).filter { $0 < now - 1 }.sorted(by: >)
         return [.all, .thisMonth, .lastMonth, .thisQuarter, .thisYear, .lastYear] + older.map { .year($0) }
     }
@@ -532,7 +532,7 @@ private struct TxnRow: View {
         let parts = iso.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]) else { return iso }
         let month = (DateFormatter().shortMonthSymbols ?? [])[parts[1] - 1]
-        return parts[0] == Calendar.current.component(.year, from: Date()) ? "\(month) \(parts[2])" : "\(month) \(parts[2]), \(String(parts[0]).suffix(2))"
+        return parts[0] == Calendar.current.component(.year, from: Clock.now()) ? "\(month) \(parts[2])" : "\(month) \(parts[2]), \(String(parts[0]).suffix(2))"
     }
 }
 
@@ -742,7 +742,7 @@ struct BalanceChart: View {
     /// The first letter of each of the last `count` months up to this one.
     static func labels(_ count: Int) -> [String] {
         let names = Reports.monthLabels
-        let now = Calendar.current.component(.month, from: Date())
+        let now = Calendar.current.component(.month, from: Clock.now())
         return (0..<count).map { i in String(names[((now - count + i) % 12 + 12) % 12].prefix(1)) }
     }
 }

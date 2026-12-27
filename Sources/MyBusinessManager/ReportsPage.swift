@@ -11,7 +11,7 @@ import MyBusinessManagerCore
 /// What the two pages share: the year chosen, the figures, and the Ledger's categories.
 @MainActor
 final class FiguresState: ObservableObject {
-    @Published var year = Calendar.current.component(.year, from: Date())
+    @Published var year = Calendar.current.component(.year, from: Clock.now())
     @Published var years: [Int] = []
     @Published var data: ReportsData?
     @Published var categories: [String] = []
@@ -21,7 +21,7 @@ final class FiguresState: ObservableObject {
         // read once here so a file that can't be read is said, not shown as empty
         let txns = try files.transactions()
         _ = try files.budget(year: year)
-        let now = Calendar.current.component(.year, from: Date())
+        let now = Calendar.current.component(.year, from: Clock.now())
         var all = Set(Reports.years(txns))
         if ahead {
             all.insert(now + 1)
@@ -766,7 +766,7 @@ private struct RunningCard: View {
     var body: some View {
         let cal = Calendar.current
         // this year's line stops at this month; a past year's runs to December
-        let last = data.year == cal.component(.year, from: Date()) ? cal.component(.month, from: Date()) : 12
+        let last = data.year == cal.component(.year, from: Clock.now()) ? cal.component(.month, from: Clock.now()) : 12
         let now = line(data.months, year: data.year, upTo: last), before = line(data.monthsBefore, year: data.year - 1, upTo: 12)
         let has = data.months.contains { $0.incomeCents != 0 || $0.expenseCents != 0 }
         ReportCard(title: "Net so far, month by month", note: "Income less expenses, added up through the year\(before.isEmpty ? "" : "; the grey line is \(String(data.year - 1))").") {

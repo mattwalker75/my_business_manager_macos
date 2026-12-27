@@ -590,6 +590,14 @@ NEW5, NEW7.
   on every page; when a page's layout or buttons change, its picture is made again and LOOKED AT; a caption
   is a sentence that also serves someone who can't see the picture. JPEG at 1600 pixels: as PNG the set was
   29 MB. The example data's dates follow today, so a picture made again shows other dates.
+- **A test passes on any day, or it stops the install.** The night after December 26, 2026 Matt's first
+  INSTALL_APP.sh in the new repository failed: a forecast test marked a bill paid "today" (the real date) and
+  checked a forecast made for the 26th. Rules: a test gives the day to everything that takes one (`today:`);
+  code and tests ask `Clock.now()` for the moment, never `Date()` (a stopwatch excepted); and the suite is run
+  as of other dates before a change that deals with days is called done: `MBM_TEST_NOW=2027-01-01 swift test`
+  (also a leap day and a year or two out). `MBM_TEST_NOW` is read only in a test run (`Home.isTesting`).
+  The whole suite was run as of 2026-12-31, 2027-01-01, 2027-01-20, 2027-04-20, 2027-07-04, 2028-02-29 and
+  2030-06-15 that night: all passed.
 - **A list that is filled in after its sheet opens needs a height of its own** (`Ten99FileSheet` reads in its
   `init`; `InboxSheet`'s list has a fixed height): a `ScrollView` with only a largest height stayed as low as
   an empty one, and the rows were not to be seen.

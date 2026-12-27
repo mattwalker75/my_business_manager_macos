@@ -11,6 +11,15 @@ code first. 441 tests in all. What the review still has open is in
 housekeeping of temporary files, rare edge cases), for Matt to pick from. None of these fixes was pressed in
 the running app by Claude: Matt's own try of 1.2.1 is the first.
 
+### The tests pass on any day (December 27, 2026)
+
+- **INSTALL_APP.sh stopped on a failing test just after midnight.** A forecast test paid a bill "today"
+  and checked a forecast made for December 26; from the 27th on the two disagreed. The app was not wrong;
+  the test now names its day.
+- **The suite can be run as of another date** (`MBM_TEST_NOW=2027-01-01 swift test`, tests only), and was:
+  New Year's Eve and Day, mid-January, after tax day, July, a leap day in 2028 and mid-2030 all pass. The
+  code asks one place, `Clock.now()`, what moment it is.
+
 ### Pictures in the help (December 26, 2026, late)
 
 Matt asked for the help of each page to be gone through and given pictures where they help, the way My

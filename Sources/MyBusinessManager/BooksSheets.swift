@@ -262,7 +262,7 @@ struct LockSheet: View {
             }
             if !years.isEmpty {
                 Flow(spacing: 6) {
-                    ForEach(years.filter { $0 < Calendar.current.component(.year, from: Date()) }.prefix(4), id: \.self) { year in
+                    ForEach(years.filter { $0 < Calendar.current.component(.year, from: Clock.now()) }.prefix(4), id: \.self) { year in
                         Button { day = "\(year)-12-31" } label: { Chip(text: "End of \(String(year))") }.buttonStyle(.plain)
                     }
                 }
@@ -276,7 +276,7 @@ struct LockSheet: View {
         .onAppear {
             locked = files.lockedThrough()
             problem = files.booksProblem()
-            day = locked ?? "\(Calendar.current.component(.year, from: Date()) - 1)-12-31"
+            day = locked ?? "\(Calendar.current.component(.year, from: Clock.now()) - 1)-12-31"
         }
     }
 

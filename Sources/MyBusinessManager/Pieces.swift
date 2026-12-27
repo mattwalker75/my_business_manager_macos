@@ -168,7 +168,7 @@ struct EmptyHint: View {
 
 enum Says {
     /// "Today", "Yesterday", "Dec 22" or "Dec 22, 2025" for a stamp from a file.
-    static func day(_ stamp: String, now: Date = Date()) -> String {
+    static func day(_ stamp: String, now: Date = Clock.now()) -> String {
         guard let date = Clock.date(fromStamp: stamp) else { return "" }
         let cal = Calendar.current
         if cal.isDate(date, inSameDayAs: now) { return "Today" }
@@ -185,7 +185,7 @@ enum Says {
         return f.string(from: date)
     }
     /// "today at 2:14 PM", "Dec 22 at 9:05 AM"
-    static func moment(_ stamp: String, now: Date = Date()) -> String {
+    static func moment(_ stamp: String, now: Date = Clock.now()) -> String {
         guard let date = Clock.date(fromStamp: stamp) else { return "" }
         let f = DateFormatter()
         f.dateFormat = "h:mm a"

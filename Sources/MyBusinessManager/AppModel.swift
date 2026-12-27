@@ -730,7 +730,7 @@ final class AppModel: ObservableObject {
     /// What the Dashboard shows. The figures come from the Ledger, the reminders and the other pages as each is
     /// built; until then a resource has nothing to show.
     func dashboard(for resource: Resource?) -> DashboardData {
-        var data = showsSample ? DashboardData.sample : DashboardData(year: Calendar.current.component(.year, from: Date()))
+        var data = showsSample ? DashboardData.sample : DashboardData(year: Calendar.current.component(.year, from: Clock.now()))
         data.leadDays = settings.leadDays
         // the five notes and documents changed last (the pages that are off are left out)
         if let resource, let files = files(of: resource) {
@@ -758,7 +758,7 @@ final class AppModel: ObservableObject {
             if !showsSample || !dues.isEmpty { data.dues = dues }
             // this year's money, from the ledger: income is only what counts as income (an owner's money in is shown apart)
             if !off.contains(Page.ledger.rawValue), let txns = try? files.transactions(), !txns.isEmpty {
-                let year = Calendar.current.component(.year, from: Date())
+                let year = Calendar.current.component(.year, from: Clock.now())
                 var income = 0, expenses = 0, owner = 0
                 var months = Array(repeating: (income: 0, expenses: 0), count: 12)
                 for t in txns where t.year == year {

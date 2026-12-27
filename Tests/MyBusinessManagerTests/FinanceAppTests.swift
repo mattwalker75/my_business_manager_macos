@@ -101,7 +101,7 @@ final class FinanceAppTests: XCTestCase {
         let acme = try m.addResource(name: "Acme LLC", type: .business)
         let files = try XCTUnwrap(m.files(of: acme))
         let cal = Calendar.current
-        let day: (Int) -> String = { Clock.today(cal.date(byAdding: .day, value: $0, to: Date())!) }
+        let day: (Int) -> String = { Clock.today(cal.date(byAdding: .day, value: $0, to: Clock.now())!) }
         // (the tax paperwork's own dates are tried in ThirdSetTests; this test is about the others)
         try files.setPaperworkReminds(false)
         let late = try files.createInvoice(number: "1", customer: "Marlow & Co\n1 Main St", dueDate: day(-4), amount: 185_000)
@@ -146,7 +146,7 @@ final class FinanceAppTests: XCTestCase {
         let m = try model()
         let acme = try m.addResource(name: "Acme LLC", type: .business)
         let files = try XCTUnwrap(m.files(of: acme))
-        let lastWeek = Clock.today(Calendar.current.date(byAdding: .day, value: -7, to: Date())!)
+        let lastWeek = Clock.today(Calendar.current.date(byAdding: .day, value: -7, to: Clock.now())!)
         try files.createTemplate(.bill, name: "Dockside Offices", amount: 140_000, frequency: .yearly, nextRun: lastWeek)
         XCTAssertEqual(try files.bills().count, 0)
         let before = m.saves[acme.id] ?? 0

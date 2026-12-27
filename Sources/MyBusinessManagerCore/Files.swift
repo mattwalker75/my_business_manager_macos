@@ -125,8 +125,24 @@ public enum Naming {
 }
 
 public enum Clock {
+    /// The moment it is. Everything that asks "what day, what year is it?" asks here, never `Date()` itself.
+    ///
+    /// In a test run, and only there, `MBM_TEST_NOW=2027-03-15` makes it that day (time goes on from there),
+    /// so that the whole suite can be run as of another date. A test that only passed on the day it was
+    /// written stopped INSTALL_APP.sh the night it was written (December 27, 2026: a bill "paid today" under
+    /// a forecast made for the 26th). The app itself never looks at the variable.
+    public static func now() -> Date { Date().addingTimeInterval(pretendedOffset) }
+    private static let pretendedOffset: TimeInterval = {
+        guard Home.isTesting, let day = ProcessInfo.processInfo.environment["MBM_TEST_NOW"], isRealDay(String(day.prefix(10))) else { return 0 }
+        let parts = day.prefix(10).split(separator: "-").compactMap { Int($0) }
+        let calendar = Calendar.current, real = Date()
+        var wanted = calendar.dateComponents([.hour, .minute, .second], from: real)
+        wanted.year = parts[0]; wanted.month = parts[1]; wanted.day = parts[2]
+        return (calendar.date(from: wanted) ?? real).timeIntervalSince(real)
+    }()
+
     /// The moment now, as the files keep it: "2026-12-25 21:30:00", world time (UTC), as the web version wrote it.
-    public static func stamp(_ date: Date = Date()) -> String {
+    public static func stamp(_ date: Date = Clock.now()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "UTC")
@@ -154,7 +170,7 @@ public enum Clock {
     }
 
     /// Today as this Mac sees it: "2026-12-25". Never taken from world time, or an evening in the US would be tomorrow.
-    public static func today(_ date: Date = Date(), calendar: Calendar = .current) -> String {
+    public static func today(_ date: Date = Clock.now(), calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
