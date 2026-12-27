@@ -648,6 +648,13 @@ NEW5, NEW7.
   Microsoft Excel once, by hand, from a stand-in run. Matt built and tried it the same day: "The
   spreadsheet functionality works great" (which model, and whether a CSV file was among what he made,
   was not said). CLAUDE itself has only seen the stand-in's rows.
+- **Charts inside a workbook were talked over and set aside** (Matt, December 27, 2026: "cool to do in
+  theory… may cause more frustration then it is worth", "we can table it"). Why: a chart the app writes
+  would be the file's least dependable part (Excel is fussy about it, Google Sheets and Numbers convert
+  it their own way, the preview window may not show it), while the table already has clean headings and
+  real numbers, so a chart is a few clicks in whichever tool he opens it with; he asked the assistant for
+  the steps in Excel and they were fine. Don't propose it again; if he asks, it is bars, a line and a pie,
+  one chart from the sheet's own table, and he tries the file in Google Sheets before it is called done.
 - **A file the chat shows is looked at in the app's own preview window** (`FilePreviews`, FilePreview.swift;
   Matt, December 27, 2026: he wanted **Show in Finder** in the preview itself, "at the top by the other
   buttons"). The Mac's own Quick Look window (`.quickLookPreview`, still used by the other pages) takes no
